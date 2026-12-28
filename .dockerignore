@@ -1,20 +1,64 @@
+# Version Control & Git
 .git
 .gitignore
 .dockerignore
+.gcloudignore
+
+# Python Environments & Caches
 .venv
 venv
+env
 __pycache__
 *.pyc
 *.pyo
 *.pyd
 .pytest_cache
 .coverage
+htmlcov
+.mypy_cache
+.ruff_cache
+
+# Node & Frontend Build Artifacts
 node_modules
 frontend/node_modules
 frontend/.vite
+frontend/dist
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment & Secrets (NEVER bake secrets into images)
 .env
 .env*
-temp
-uploads
-*.md
-!README.md
+secrets/
+*.pem
+*.key
+*.cert
+
+# Ephemeral runtime media & testing scratch
+temp/
+uploads/
+scratch/
+
+# Benchmark data and private test recordings
+data/benchmark/
+data/benchmark/*.jpg
+data/benchmark/*.jpeg
+data/benchmark/*.png
+data/benchmark/*.wav
+data/benchmark/*.mp3
+data/benchmark/*.ogg
+data/benchmark/*.m4a
+data/benchmark/*.webm
+
+# Tests & Documentation (keep production image lean)
+tests/
+docs/screenshots/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+.idea
+.vscode

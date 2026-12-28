@@ -1,0 +1,50 @@
+# gcloudignore for PantaSaakshi Cloud Run Deployment
+# Prevents uploading local virtualenvs, node_modules, secrets, and private test assets.
+
+.gcloudignore
+.git
+.gitignore
+.dockerignore
+
+# Secrets and local environments
+.env
+.env*
+secrets/
+*.pem
+*.key
+*.cert
+
+# Python virtual environment and bytecode
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Node dependencies and caches
+node_modules/
+frontend/node_modules/
+frontend/.vite/
+frontend/dist/
+
+# Benchmark media and test records
+data/benchmark/
+temp/
+uploads/
+scratch/
+
+# Documentation screenshots
+docs/screenshots/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
