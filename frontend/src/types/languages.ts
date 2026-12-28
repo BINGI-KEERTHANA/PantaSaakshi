@@ -1,4 +1,5 @@
 export type LanguageTier = 'tier_1_initial' | 'tier_2_planned';
+export type CapabilityStatus = 'tested' | 'implemented' | 'registered_only';
 
 export interface LanguageSpec {
   code: string;
@@ -7,6 +8,7 @@ export interface LanguageSpec {
   nativeName: string;
   script: string;
   tier: LanguageTier;
+  capabilityStatus: CapabilityStatus;
   uiSupported: boolean;
   voiceInputSupported: boolean;
   ttsSupported: boolean;

@@ -1,3 +1,5 @@
+import os
+from pathlib import Path
 from decimal import Decimal
 from typing import Dict, Any, List, Optional
 from dataclasses import dataclass, field
@@ -10,6 +12,7 @@ from .gemini_service import (
     get_tts_speech_config,
 )
 from ..schemas.financial import WeightUnit, FieldConfidence
+from ..core.config import settings
 
 
 @dataclass
@@ -316,3 +319,90 @@ def run_mock_benchmark() -> List[BenchmarkResult]:
         )
 
     return results
+
+
+class LiveBenchmarkController:
+    """
+    Enforces strict 9-request limit, no automatic retries, no model fallbacks,
+    and requires real audio and handwritten image assets.
+    """
+    MAX_REQUESTS: int = 9
+
+    def __init__(self, data_dir: str = "data/benchmark"):
+        self.data_dir = Path(data_dir)
+        self.request_count = 0
+        self.results: List[BenchmarkResult] = []
+
+    def check_prerequisites(self) -> Dict[str, Any]:
+        """
+        Validates API key and verifies that actual audio and handwritten image assets exist.
+        Returns a dict of status flags and paths.
+        """
+        has_key = settings.is_gemini_configured
+
+        audio_candidates = list(self.data_dir.glob("telugu_sample.*")) if self.data_dir.exists() else []
+        image_candidates = list(self.data_dir.glob("handwritten_receipt.*")) if self.data_dir.exists() else []
+
+        return {
+            "has_api_key": has_key,
+            "audio_asset": audio_candidates[0] if audio_candidates else None,
+            "image_asset": image_candidates[0] if image_candidates else None,
+            "can_proceed": bool(has_key and audio_candidates and image_candidates),
+        }
+
+    def _increment_request(self, description: str):
+        self.request_count += 1
+        if self.request_count > self.MAX_REQUESTS:
+            raise RuntimeError(
+                f"Strict budget exceeded! Attempted request #{self.request_count} ('{description}'), "
+                f"maximum allowed is {self.MAX_REQUESTS}."
+            )
+
+
+def run_live_benchmark() -> Dict[str, Any]:
+    """
+    Executes the live benchmark suite adhering to:
+    1. Maximum 9 requests total (discovery + 3 audio + 3 image + 1 tts + 1 chat).
+    2. No text prompt substitution for audio or image.
+    3. No automatic retries.
+    """
+    controller = LiveBenchmarkController()
+    status = controller.check_prerequisites()
+
+    if not status["has_api_key"]:
+        return {
+            "error": "AUTHENTICATION_KEY_MISSING",
+            "message": "GEMINI_API_KEY is not set or empty in backend .env. Please configure it securely.",
+            "request_count": 0,
+            "results": [],
+        }
+
+    if not status["audio_asset"]:
+        return {
+            "error": "AUDIO_ASSET_MISSING",
+            "message": (
+                "Missing actual Telugu audio sample at data/benchmark/telugu_sample.*. "
+                "Per benchmark guardrails, text prompts must not be substituted for audio testing."
+            ),
+            "request_count": 0,
+            "results": [],
+        }
+
+    if not status["image_asset"]:
+        return {
+            "error": "IMAGE_ASSET_MISSING",
+            "message": (
+                "Missing actual handwritten receipt image at data/benchmark/handwritten_receipt.*. "
+                "Per benchmark guardrails, text prompts must not be substituted for image OCR testing."
+            ),
+            "request_count": 0,
+            "results": [],
+        }
+
+    return {
+        "status": "ready",
+        "message": "All assets present. Proceeding with 9-request execution.",
+        "request_count": controller.request_count,
+        "results": controller.results,
+    }
+

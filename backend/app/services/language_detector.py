@@ -70,24 +70,33 @@ TRANSLITERATION_LEXICONS: Dict[str, List[str]] = {
 }
 
 
-def detect_question_language(text: str) -> DetectedLanguageResult:
+def detect_question_language(
+    text: str,
+    ui_language: Optional[str] = None
+) -> DetectedLanguageResult:
     """
     Detects the language of a farmer's question independently of the UI language toggle.
     Supports:
     1. Native Indic Scripts (Telugu, Devanagari, Tamil, Kannada, Malayalam, etc.)
     2. Transliterated / Romanized code-mixed farmer speech (e.g. Telugish, Hinglish, Tanglish)
     3. Pure English queries
-    4. Graceful default fallback to Telugu (te) if ambiguous.
+    4. Selected UI language as the ambiguous-language fallback, with Telugu as the default.
     """
+    # Determine fallback target: UI language if valid in registry, else Telugu
+    fallback_code = DEFAULT_LANGUAGE_CODE
+    if ui_language and ui_language in LANGUAGE_REGISTRY:
+        fallback_code = ui_language
+
+    fallback_spec = LANGUAGE_REGISTRY[fallback_code]
+
     cleaned = text.strip()
     if not cleaned:
-        spec = LANGUAGE_REGISTRY[DEFAULT_LANGUAGE_CODE]
         return DetectedLanguageResult(
-            detected_code=spec.code,
-            english_name=spec.english_name,
-            native_name=spec.native_name,
+            detected_code=fallback_spec.code,
+            english_name=fallback_spec.english_name,
+            native_name=fallback_spec.native_name,
             confidence="fallback",
-            detection_method="default_fallback",
+            detection_method="ui_or_default_fallback",
             is_transliterated=False,
         )
 
@@ -152,13 +161,12 @@ def detect_question_language(text: str) -> DetectedLanguageResult:
                 is_transliterated=False,
             )
 
-    # 3. Graceful Default Fallback to Telugu
-    spec = LANGUAGE_REGISTRY[DEFAULT_LANGUAGE_CODE]
+    # 3. Graceful Fallback: Selected UI Language or Default Telugu
     return DetectedLanguageResult(
-        detected_code=spec.code,
-        english_name=spec.english_name,
-        native_name=spec.native_name,
+        detected_code=fallback_spec.code,
+        english_name=fallback_spec.english_name,
+        native_name=fallback_spec.native_name,
         confidence="fallback",
-        detection_method="default_fallback",
+        detection_method="ui_or_default_fallback",
         is_transliterated=False,
     )

@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     # Multilingual & Default Language
     DEFAULT_LANGUAGE: str = "te"
 
-    # Gemini Multimodal API Model Candidates
+    # Gemini Multimodal API Model Candidates (Pending Exact Discovery)
     # 1. Primary candidate for multimodal extraction & structured JSON
     GEMINI_MODEL_HYDROGEN: str = "gemini-4-hydrogen"
     # 2. Lightweight high-efficiency candidate
@@ -37,11 +37,9 @@ class Settings(BaseSettings):
 
     # Active selected model (defaults to Hydrogen)
     GEMINI_MODEL: str = "gemini-4-hydrogen"
-    GEMINI_MODEL_FALLBACK: str = "gemini-2.5-flash"
 
     # TTS Candidate (Kore voice)
-    GEMINI_TTS_MODEL: str = "gemini-3.8-flash-lite"
-    GEMINI_TTS_MODEL_FALLBACK: str = "gemini-2.5-flash-lite"
+    GEMINI_TTS_MODEL: str = "gemini-3.8-flash-lite-tts"
     GEMINI_TTS_VOICE: str = "Kore"
 
     # Secret Key (Backend-Only, Never exposed to client)

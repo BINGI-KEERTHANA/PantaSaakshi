@@ -8,6 +8,18 @@ class LanguageTier(str, Enum):
     TIER_2_PLANNED = "tier_2_planned"  # Remaining 8th Schedule languages
 
 
+class CapabilityStatus(str, Enum):
+    """
+    Distinguishes registered languages from implemented and tested capabilities:
+    - TESTED: Verified against benchmark cases, unit tests, and calculation suite.
+    - IMPLEMENTED: Lexicons, detection patterns, and registry wired in initial release.
+    - REGISTERED_ONLY: 8th Schedule language registered with graceful fallback; untested.
+    """
+    TESTED = "tested"
+    IMPLEMENTED = "implemented"
+    REGISTERED_ONLY = "registered_only"
+
+
 class SupportLevel(str, Enum):
     FULL = "full"                      # Verified native UI, voice and TTS
     PARTIAL = "partial"                # Supported with fallback mechanisms
@@ -21,6 +33,10 @@ class LanguageSpec(BaseModel):
     native_name: str = Field(..., description="Language name in its native script")
     script: str = Field(..., description="Primary writing script")
     tier: LanguageTier = Field(..., description="Release prioritization tier")
+    capability_status: CapabilityStatus = Field(
+        CapabilityStatus.REGISTERED_ONLY,
+        description="Distinguishes registered, implemented, and tested capabilities"
+    )
     ui_supported: bool = Field(..., description="Whether complete UI localization is present")
     voice_input_supported: bool = Field(..., description="Multimodal audio transcription capability")
     tts_supported: bool = Field(..., description="TTS neural voice synthesis availability")
@@ -42,6 +58,7 @@ LANGUAGE_REGISTRY: Dict[str, LanguageSpec] = {
         native_name="తెలుగు",
         script="Telugu",
         tier=LanguageTier.TIER_1_INITIAL,
+        capability_status=CapabilityStatus.TESTED,
         ui_supported=True,
         voice_input_supported=True,
         tts_supported=True,
@@ -57,6 +74,7 @@ LANGUAGE_REGISTRY: Dict[str, LanguageSpec] = {
         native_name="English",
         script="Latin",
         tier=LanguageTier.TIER_1_INITIAL,
+        capability_status=CapabilityStatus.TESTED,
         ui_supported=True,
         voice_input_supported=True,
         tts_supported=True,
@@ -72,6 +90,7 @@ LANGUAGE_REGISTRY: Dict[str, LanguageSpec] = {
         native_name="हिन्दी",
         script="Devanagari",
         tier=LanguageTier.TIER_1_INITIAL,
+        capability_status=CapabilityStatus.TESTED,
         ui_supported=True,
         voice_input_supported=True,
         tts_supported=True,
@@ -87,6 +106,7 @@ LANGUAGE_REGISTRY: Dict[str, LanguageSpec] = {
         native_name="தமிழ்",
         script="Tamil",
         tier=LanguageTier.TIER_1_INITIAL,
+        capability_status=CapabilityStatus.IMPLEMENTED,
         ui_supported=True,
         voice_input_supported=True,
         tts_supported=True,
@@ -102,6 +122,7 @@ LANGUAGE_REGISTRY: Dict[str, LanguageSpec] = {
         native_name="ಕನ್ನಡ",
         script="Kannada",
         tier=LanguageTier.TIER_1_INITIAL,
+        capability_status=CapabilityStatus.IMPLEMENTED,
         ui_supported=True,
         voice_input_supported=True,
         tts_supported=True,
@@ -117,6 +138,7 @@ LANGUAGE_REGISTRY: Dict[str, LanguageSpec] = {
         native_name="മലയാളം",
         script="Malayalam",
         tier=LanguageTier.TIER_1_INITIAL,
+        capability_status=CapabilityStatus.IMPLEMENTED,
         ui_supported=True,
         voice_input_supported=True,
         tts_supported=True,
@@ -132,6 +154,7 @@ LANGUAGE_REGISTRY: Dict[str, LanguageSpec] = {
         native_name="मराठी",
         script="Devanagari",
         tier=LanguageTier.TIER_1_INITIAL,
+        capability_status=CapabilityStatus.IMPLEMENTED,
         ui_supported=True,
         voice_input_supported=True,
         tts_supported=True,
@@ -147,6 +170,7 @@ LANGUAGE_REGISTRY: Dict[str, LanguageSpec] = {
         native_name="বাংলা",
         script="Bengali",
         tier=LanguageTier.TIER_1_INITIAL,
+        capability_status=CapabilityStatus.IMPLEMENTED,
         ui_supported=True,
         voice_input_supported=True,
         tts_supported=True,
@@ -162,6 +186,7 @@ LANGUAGE_REGISTRY: Dict[str, LanguageSpec] = {
         native_name="ગુજરાતી",
         script="Gujarati",
         tier=LanguageTier.TIER_1_INITIAL,
+        capability_status=CapabilityStatus.IMPLEMENTED,
         ui_supported=True,
         voice_input_supported=True,
         tts_supported=True,
@@ -177,6 +202,7 @@ LANGUAGE_REGISTRY: Dict[str, LanguageSpec] = {
         native_name="ਪੰਜਾਬੀ",
         script="Gurmukhi",
         tier=LanguageTier.TIER_1_INITIAL,
+        capability_status=CapabilityStatus.IMPLEMENTED,
         ui_supported=True,
         voice_input_supported=True,
         tts_supported=True,
@@ -192,6 +218,7 @@ LANGUAGE_REGISTRY: Dict[str, LanguageSpec] = {
         native_name="ଓଡ଼ିଆ",
         script="Odia",
         tier=LanguageTier.TIER_1_INITIAL,
+        capability_status=CapabilityStatus.IMPLEMENTED,
         ui_supported=True,
         voice_input_supported=True,
         tts_supported=True,
@@ -207,6 +234,7 @@ LANGUAGE_REGISTRY: Dict[str, LanguageSpec] = {
         native_name="অসমীয়া",
         script="Bengali",
         tier=LanguageTier.TIER_1_INITIAL,
+        capability_status=CapabilityStatus.IMPLEMENTED,
         ui_supported=True,
         voice_input_supported=True,
         tts_supported=True,

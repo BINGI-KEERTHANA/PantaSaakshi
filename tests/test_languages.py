@@ -120,10 +120,22 @@ def test_transliterated_code_mixed_detection():
     res_en = detect_question_language("What is my total expected payment and shortfall?")
     assert res_en.detected_code == "en"
 
-    # Empty / ambiguous -> default to Telugu
+    # Empty / ambiguous without UI language -> default to Telugu
     res_def = detect_question_language("")
     assert res_def.detected_code == "te"
     assert res_def.confidence == "fallback"
+
+    # Ambiguous with selected UI language -> fallback to UI language
+    res_ui_hi = detect_question_language("xyz123 ??", ui_language="hi")
+    assert res_ui_hi.detected_code == "hi"
+    assert res_ui_hi.confidence == "fallback"
+
+    res_ui_ta = detect_question_language("xyz123 ??", ui_language="ta")
+    assert res_ui_ta.detected_code == "ta"
+
+    # Ambiguous with invalid UI language -> default to Telugu
+    res_ui_invalid = detect_question_language("xyz123 ??", ui_language="nonexistent")
+    assert res_ui_invalid.detected_code == "te"
 
 
 def test_shared_deterministic_calculation_across_languages():
