@@ -1,8 +1,8 @@
 # PantaSaakshi (పంటసాక్షి) — Engineering Implementation Progress
 
 **Hackathon:** Google Gemini 4 Sprints Hyderabad  
-**Last Updated:** December 28, 2026, 1:45 PM IST  
-**Current Phase:** Phase 1 (Model Selection & Integration Benchmarking) — COMPLETED ✅  
+**Last Updated:** December 28, 2026, 3:30 PM IST  
+**Current Phase:** Phase 2 (Deterministic Financial Engine & Official MSP Dataset) — COMPLETED ✅  
 
 ---
 
@@ -12,8 +12,8 @@
 | :--- | :--- | :--- | :--- |
 | **Phase 0** | Workspace Setup, Account Verification & Scaffold | **COMPLETED** ✅ | Dec 28, 2:00 PM |
 | **Phase 1** | Multilingual Benchmarking, Gemini Model Selection & TTS Verification | **COMPLETED** ✅ | Dec 28, 5:00 PM |
-| **Phase 2** | Deterministic Financial Engine & Official MSP Dataset | **READY TO BEGIN** ⏸️ | Dec 28, 8:00 PM |
-| **Phase 3** | FastAPI Backend, Multimodal Extraction & Security | Pending ⏸️ | Dec 29, 1:00 AM |
+| **Phase 2** | Deterministic Financial Engine & Official MSP Dataset | **COMPLETED** ✅ | Dec 28, 8:00 PM |
+| **Phase 3** | FastAPI Backend, Multimodal Extraction & Security | **READY TO BEGIN** ⏸️ | Dec 29, 1:00 AM |
 | **Phase 4** | Multilingual Conversational Chatbot & Reliable Audio Pipeline | Pending ⏸️ | Dec 29, 5:00 AM |
 | **Phase 5** | Mobile-First Multilingual React Frontend & HITL UX | Pending ⏸️ | Dec 29, 1:00 PM |
 | **Phase 6** | Docker, Cloud Run, Secret Manager & Live Deployment | Pending ⏸️ | Dec 29, 6:00 PM |
@@ -60,3 +60,50 @@
 | **Primary Workhorse (OCR, Audio, Chat)** | `gemini-4-hydrogen` | Decisive winner: 7.08s receipt OCR latency, 3,773 tokens, zero hallucination, highest Telugu linguistic naturalness. |
 | **Reasoning / Escalation Fallback** | `gemini-4-neon` | High multimodal reasoning for torn/smudged slips when confidence is LOW. |
 | **Fast Triage / Routing** | `gemini-helium` | Lightweight fallback for initial routing. |
+
+---
+
+## 🌾 Phase 2 Implementation Progress (Deterministic Financial Engine & Official MSP Dataset)
+
+### 1. Multi-Season Government of India Official MSP Dataset (`msp_dataset.json` v2026.12)
+- [x] **Primary Sourcing & Temporal Alignment (Dec 28, 2026):**
+  - **Kharif Marketing Season (KMS) 2026–27:** Sourced from PIB Press Release [PRID 2269182](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182). Includes Paddy Common (₹2,441/qtl), Paddy Grade A (₹2,461/qtl), Jowar Hybrid (₹3,699/qtl), Cotton Medium Staple (₹8,267/qtl), Cotton Long Staple (₹8,812/qtl), Tur/Arhar (₹8,000/qtl), Groundnut (₹7,213/qtl), Soybean (₹5,328/qtl), etc. (`status: CURRENTLY_APPLICABLE`).
+  - **Rabi Marketing Season (RMS) 2026–27 & 2027–28:** Sourced from PIB Press Release [PRID 2316956](https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956). Distinguishes currently applicable RMS 2026–27 (Wheat ₹2,585/qtl) from announced future RMS 2027–28 (Wheat ₹2,610/qtl, effective April 1, 2027).
+  - **Raw Jute 2026–27:** Sourced from PIB Press Release [PRID 2232109](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2232109) (TD-3 ₹5,925/qtl, `status: CURRENTLY_APPLICABLE`).
+  - **Copra 2026 & 2027:** Sourced from PIB Press Release [PRID 2347450](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2347450). Milling Copra 2026 is ₹12,027/qtl (`CURRENTLY_APPLICABLE`), Milling Copra 2027 is ₹12,428/qtl (`ANNOUNCED_FUTURE`).
+  - **Historical Seasons Retained:** KMS 2024–25 and older records preserved for historical auditing.
+- [x] **Explicit Non-MSP Commodity Handling:** Registered commercial non-mandated crops such as Red Chili (`red_chili`) and Turmeric (`turmeric`) with `has_msp: false`. Never invents synthetic values.
+- [x] **Multilingual Aliases:** Comprehensive aliases across Telugu (`వరి`, `ధాన్యం`, `వడ్లు`, `పత్తి`, `కందులు`, `మిరప`, `పసుపు`), Hindi (`गेहूं`, `चना`, `कपास`, `धान`), Tamil, Kannada, Marathi, and English.
+
+### 2. Temporal Resolution & Terminology Guardrails
+- [x] **Season Resolution:** Automatically maps transaction date to the effective window of currently applicable seasons; respects farmer-confirmed season selection; never silently substitutes future announced rates.
+- [x] **Strict Terminology:** Consistently branded as **"Official MSP benchmark"**. Statutory disclaimers clearly state that MSP comparison does not alter the private contractual settlement owed by the trader.
+
+### 3. Deterministic Financial Engine (`calculator.py`)
+- [x] **Authoritative Python Decimal Arithmetic:** Strict `ROUND_HALF_UP` quantization with intermediate precision preservation; zero binary float inaccuracies.
+- [x] **Mandatory Farmer Confirmation Gate:** Rejects final verification if `confirmed_by_farmer` is `False`.
+- [x] **Unit Normalization Engine:** Normalizes quintals, kilograms, metric tons, and bags (requiring explicit `kg_per_bag`).
+- [x] **Strict Value Sanity:** Rejects negative weights, negative rates, negative received payments, and weight deductions exceeding gross weight.
+- [x] **Zero Silent Replacement:** Explicitly flags missing fields rather than defaulting to zero.
+- [x] **Transparent Step-by-Step Breakdown:** Returns `CalculationStepBreakdown` with 8 human-readable steps for auditability.
+
+### 4. REST API Endpoints Wired (`main.py`)
+- [x] `POST /api/transactions/validate`: Pre-confirmation input inspection and preview.
+- [x] `POST /api/transactions/verify`: Confirmed deterministic financial verification.
+- [x] `POST /api/calculate`: Backwards-compatible alias for existing frontend callers.
+- [x] `GET /api/msp/crops`: Versioned catalogue with optional `?season=` query filter.
+- [x] `POST /api/msp/compare`: Independent statutory comparison against Official MSP benchmark.
+
+### 5. Verification & Quality Gates
+- [x] **33 Backend Pytest Suite Passing (100%):**
+  - `tests/test_msp_service.py` (MSP rates, temporal logic, aliases, non-MSP crops, regression benchmark).
+  - `tests/test_api_endpoints.py` (FastAPI endpoint contracts, validation, calculation, catalogue, comparison).
+  - `tests/test_calculator.py` (Decimal precision, bag requirements, farmer confirmation gate, baseline regression).
+  - `tests/test_benchmark_suite.py` (Budget and mock benchmarking).
+  - `tests/test_languages.py` (Registry, detection, multilingual calculation).
+  - `tests/test_health.py` (System health and v0.2.0 versioning).
+- [x] **Mandatory Regression Benchmark Confirmed:**
+  - Paddy Common 2026–27 MSP = ₹2,441.00/quintal.
+  - Agreed price ₹2,400.00/quintal = **₹41.00 below Official MSP benchmark**.
+  - Private trader contractual settlement = **₹23,320.00 expected payment** and **₹820.00 shortfall** (independently maintained).
+- [x] **Frontend Production Build Verified:** TypeScript and Vite build succeeds with zero errors.

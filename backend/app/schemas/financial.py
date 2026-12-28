@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import Enum
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -29,6 +29,54 @@ class ExtractedField(BaseModel):
     notes: Optional[str] = Field(None, description="Explanation if field is low-confidence or ambiguous")
 
 
+class TransactionValidationRequest(BaseModel):
+    """
+    Pre-confirmation validation request.
+    Allows inspection of inputs, identifying missing values, unit inconsistencies,
+    or deduction anomalies before farmer gives final confirmation.
+    """
+    crop_name: Optional[str] = Field(None, description="Crop name in Telugu or English")
+    gross_weight: Optional[Decimal] = Field(None, description="Gross weight of produce")
+    gross_weight_unit: WeightUnit = Field(WeightUnit.QUINTAL, description="Unit for gross weight")
+    kg_per_bag: Optional[Decimal] = Field(None, description="Weight in kg per bag if unit is bag")
+    weight_deduction: Optional[Decimal] = Field(None, description="Weight deduction (tare, moisture, dirt)")
+    weight_deduction_unit: WeightUnit = Field(WeightUnit.KG, description="Unit for weight deduction")
+    agreed_rate: Optional[Decimal] = Field(None, description="Agreed rate per unit")
+    rate_unit: WeightUnit = Field(WeightUnit.QUINTAL, description="Unit for agreed rate")
+    additional_charges: Optional[Decimal] = Field(None, description="Deductions (hamali, weighing, commission)")
+    received_payment: Optional[Decimal] = Field(None, description="Actual payment received or credited")
+    confirmed_by_farmer: bool = Field(False, description="Farmer confirmation status")
+    transaction_date: Optional[str] = Field(None, description="Optional transaction date (YYYY-MM-DD)")
+
+
+class TransactionValidationResponse(BaseModel):
+    """
+    Validation outcome detailing readiness for calculation, missing fields,
+    validation errors, and guidance warnings.
+    """
+    is_valid_for_calculation: bool
+    confirmed_by_farmer: bool
+    missing_fields: List[str] = Field(default_factory=list)
+    validation_errors: List[str] = Field(default_factory=list)
+    warnings: List[str] = Field(default_factory=list)
+    normalized_preview: Optional[Dict[str, Any]] = None
+
+
+class CalculationStepBreakdown(BaseModel):
+    """
+    Transparent mathematical calculation breakdown providing complete auditability
+    for farmers and commission agents.
+    """
+    step_1_gross_weight: str
+    step_2_weight_deduction: str
+    step_3_net_weight: str
+    step_4_agreed_rate: str
+    step_5_gross_payable: str
+    step_6_additional_charges: str
+    step_7_net_expected_payment: str
+    step_8_payment_reconciliation: Optional[str] = None
+
+
 class CalculationRequest(BaseModel):
     """
     Request payload for deterministic financial calculation.
@@ -36,11 +84,12 @@ class CalculationRequest(BaseModel):
     Strictly enforces:
     1. Zero silent replacement: If values are uncertain or missing, explicit error is raised.
     2. Farmer confirmation gate: Final payment verification is strictly prevented without explicit farmer confirmation.
+    3. Negative values and invalid prices are strictly rejected.
     """
     crop_name: str = Field(..., min_length=1, description="Crop name in Telugu or English")
     
     # Gross Weight
-    gross_weight: Decimal = Field(..., gt=Decimal("0"), description="Gross weight of produce")
+    gross_weight: Decimal = Field(..., gt=Decimal("0"), description="Gross weight of produce (must be > 0)")
     gross_weight_unit: WeightUnit = Field(WeightUnit.QUINTAL, description="Unit for gross weight")
     
     # Bag unit validation: MANDATORY if gross_weight_unit is 'bag'
@@ -59,7 +108,7 @@ class CalculationRequest(BaseModel):
     weight_deduction_unit: WeightUnit = Field(WeightUnit.KG, description="Unit for weight deduction")
     
     # Agreed Rate / Unit Price
-    agreed_rate: Decimal = Field(..., gt=Decimal("0"), description="Agreed price per unit (INR per quintal)")
+    agreed_rate: Decimal = Field(..., gt=Decimal("0"), description="Agreed price per unit (INR per quintal, must be > 0)")
     rate_unit: WeightUnit = Field(WeightUnit.QUINTAL, description="Unit for rate (default: quintal)")
     
     # Additional Charges (labor, hamali, weighing, transport)
@@ -82,6 +131,9 @@ class CalculationRequest(BaseModel):
         False, 
         description="Explicit farmer confirmation flag. Final verification strictly requires True."
     )
+
+    # Optional transaction metadata
+    transaction_date: Optional[str] = Field(None, description="Optional transaction date (YYYY-MM-DD)")
 
     @model_validator(mode="after")
     def validate_guardrails(self):
@@ -149,6 +201,10 @@ class CalculationResponse(BaseModel):
     # Explanatory verdict
     verdict_telugu: str
     verdict_english: str
+    
+    # Step-by-step transparent calculation breakdown
+    steps: Optional[CalculationStepBreakdown] = None
+    
     disclaimer: str = (
         "పంటసాక్షి సమాచార మరియు సరిచూసే వేదిక మాత్రమే. ఇది చట్టపరమైన తీర్పు కాదు. "
         "PantaSaakshi is an informational verification tool, not a legal adjudication."

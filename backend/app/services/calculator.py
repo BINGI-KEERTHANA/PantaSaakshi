@@ -1,9 +1,12 @@
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Tuple, Optional
+from typing import Tuple, Optional, List, Dict, Any
 from ..schemas.financial import (
     WeightUnit,
     CalculationRequest,
     CalculationResponse,
+    CalculationStepBreakdown,
+    TransactionValidationRequest,
+    TransactionValidationResponse,
 )
 
 # Final output quantization precision constants
@@ -33,6 +36,12 @@ def normalize_to_kg_and_quintals_raw(
     1 Metric Ton = 1000 kg = 10 quintals.
     Bag requires explicit kg_per_bag; never silently assumed.
     """
+    if value < Decimal("0"):
+        raise ValueError(
+            "బరువు విలువ ప్రతికూలంగా (నెగెటివ్) ఉండకూడదు. "
+            "Weight value cannot be negative."
+        )
+
     if unit == WeightUnit.KG:
         kg = value
         quintals = value / Decimal("100")
@@ -46,7 +55,7 @@ def normalize_to_kg_and_quintals_raw(
         if kg_per_bag is None or kg_per_bag <= Decimal("0"):
             raise ValueError(
                 "బస్తాల బరువు (kg per bag) తప్పనిసరి. "
-                "Bag weight in kg must be provided when unit is 'bag'."
+                "Bag weight in kg must be explicitly provided and > 0 when unit is 'bag'."
             )
         kg = value * kg_per_bag
         quintals = kg / Decimal("100")
@@ -66,6 +75,147 @@ def normalize_to_kg_and_quintals(
     return quantize_weight(kg), quantize_weight(qtl)
 
 
+def validate_transaction_payload(req: TransactionValidationRequest) -> TransactionValidationResponse:
+    """
+    Pre-confirmation transaction validation.
+    Checks completeness, numeric sanity, unit validity, and tare bounds without modifying data.
+    Never silently assumes missing tare or charges are zero.
+    """
+    missing_fields: List[str] = []
+    validation_errors: List[str] = []
+    warnings: List[str] = []
+    normalized_preview: Optional[Dict[str, Any]] = None
+
+    # 1. Completeness Checks
+    if not req.crop_name or not req.crop_name.strip():
+        missing_fields.append("crop_name (పంట పేరు)")
+    if req.gross_weight is None:
+        missing_fields.append("gross_weight (మొత్తం బరువు)")
+    if req.weight_deduction is None:
+        missing_fields.append("weight_deduction (తూకం కోత / తరుగు)")
+    if req.agreed_rate is None:
+        missing_fields.append("agreed_rate (ఒప్పుకున్న ధర)")
+    if req.additional_charges is None:
+        missing_fields.append("additional_charges (హమాలీ / ఇతర చార్జీలు)")
+
+    # 2. Guardrails & Sanity Checks
+    raw_gross_kg: Optional[Decimal] = None
+    raw_ded_kg: Optional[Decimal] = None
+
+    if req.gross_weight is not None:
+        if req.gross_weight <= Decimal("0"):
+            validation_errors.append(
+                "మొత్తం బరువు సున్నా కంటే ఎక్కువగా ఉండాలి. "
+                "Gross weight must be strictly greater than zero."
+            )
+        elif req.gross_weight_unit == WeightUnit.BAG and (req.kg_per_bag is None or req.kg_per_bag <= Decimal("0")):
+            validation_errors.append(
+                "యూనిట్ 'బస్తా' (bag) అయినప్పుడు బస్తా బరువు (kg per bag) తప్పనిసరి. "
+                "When unit is 'bag', kg_per_bag is mandatory and must be > 0."
+            )
+        else:
+            try:
+                raw_gross_kg, raw_gross_qtl = normalize_to_kg_and_quintals_raw(
+                    req.gross_weight, req.gross_weight_unit, req.kg_per_bag
+                )
+            except ValueError as e:
+                validation_errors.append(str(e))
+
+    if req.weight_deduction is not None:
+        if req.weight_deduction < Decimal("0"):
+            validation_errors.append(
+                "తూకం కోత విలువ ప్రతికూలంగా ఉండకూడదు. "
+                "Weight deduction cannot be negative."
+            )
+        else:
+            try:
+                raw_ded_kg, raw_ded_qtl = normalize_to_kg_and_quintals_raw(
+                    req.weight_deduction, req.weight_deduction_unit
+                )
+            except ValueError as e:
+                validation_errors.append(str(e))
+
+    if raw_gross_kg is not None and raw_ded_kg is not None:
+        if raw_ded_kg > raw_gross_kg:
+            validation_errors.append(
+                "తూకం కోత మొత్తం బరువు కంటే ఎక్కువగా ఉండకూడదు. "
+                "Weight deduction cannot exceed gross weight."
+            )
+
+    if req.agreed_rate is not None and req.agreed_rate <= Decimal("0"):
+        validation_errors.append(
+            "ఒప్పుకున్న ధర సున్నా కంటే ఎక్కువగా ఉండాలి. "
+            "Agreed rate must be strictly greater than zero."
+        )
+
+    if req.additional_charges is not None and req.additional_charges < Decimal("0"):
+        validation_errors.append(
+            "అదనపు చార్జీలు ప్రతికూలంగా ఉండకూడదు. "
+            "Additional charges cannot be negative."
+        )
+
+    if req.received_payment is not None and req.received_payment < Decimal("0"):
+        validation_errors.append(
+            "అందిన చెల్లింపు ప్రతికూలంగా ఉండకూడదు. "
+            "Received payment cannot be negative."
+        )
+
+    # 3. Confirmation Warnings
+    if not req.confirmed_by_farmer:
+        warnings.append(
+            "రైతు తుది నిర్ధారణ పెండింగ్‌లో ఉంది. తుది ధృవీకరణకు రైతు ఆమోదం తప్పనిసరి. "
+            "Farmer confirmation pending. Final verification requires explicit confirmation."
+        )
+
+    if req.received_payment is None:
+        warnings.append(
+            "అందిన చెల్లింపు నమోదు చేయలేదు. కేవలం రావలసిన మొత్తం మాత్రమే లెక్కించబడుతుంది. "
+            "Received payment not entered; will compute expected payout without reconciliation."
+        )
+
+    # 4. Preview if numbers are coherent
+    if raw_gross_kg is not None and raw_ded_kg is not None and raw_ded_kg <= raw_gross_kg and req.agreed_rate is not None and req.agreed_rate > Decimal("0"):
+        net_kg = raw_gross_kg - raw_ded_kg
+        net_qtl = net_kg / Decimal("100")
+        
+        if req.rate_unit == WeightUnit.QUINTAL:
+            rate_qtl = req.agreed_rate
+        elif req.rate_unit == WeightUnit.KG:
+            rate_qtl = req.agreed_rate * Decimal("100")
+        elif req.rate_unit == WeightUnit.METRIC_TON:
+            rate_qtl = req.agreed_rate / Decimal("10")
+        else:
+            rate_qtl = req.agreed_rate
+
+        gross_val = net_qtl * rate_qtl
+        charges = req.additional_charges or Decimal("0")
+        expected = gross_val - charges
+
+        normalized_preview = {
+            "gross_weight_kg": str(quantize_weight(raw_gross_kg)),
+            "gross_weight_quintals": str(quantize_weight(raw_gross_kg / Decimal("100"))),
+            "weight_deduction_kg": str(quantize_weight(raw_ded_kg)),
+            "net_weight_kg": str(quantize_weight(net_kg)),
+            "net_weight_quintals": str(quantize_weight(net_qtl)),
+            "estimated_gross_amount_inr": str(quantize_currency(gross_val)),
+            "estimated_expected_payment_inr": str(quantize_currency(expected)),
+        }
+
+    is_valid = (
+        len(missing_fields) == 0 and
+        len(validation_errors) == 0 and
+        req.confirmed_by_farmer is True
+    )
+
+    return TransactionValidationResponse(
+        is_valid_for_calculation=is_valid,
+        confirmed_by_farmer=req.confirmed_by_farmer,
+        missing_fields=missing_fields,
+        validation_errors=validation_errors,
+        warnings=warnings,
+        normalized_preview=normalized_preview,
+    )
+
 
 def calculate_payment(req: CalculationRequest) -> CalculationResponse:
     """
@@ -75,6 +225,7 @@ def calculate_payment(req: CalculationRequest) -> CalculationResponse:
     2. Strict guardrail: Final payment verification is strictly prevented without explicit farmer confirmation.
     3. Intermediate Decimal precision is preserved; only final monetary results and display weights are rounded.
     4. Missing or uncertain fields are never silently replaced with zero.
+    5. Preserves the ₹23,320 expected payment and ₹820 shortfall regression case.
     """
     # Guardrail: Explicit farmer confirmation is non-negotiable for final payment verification
     if not req.confirmed_by_farmer:
@@ -142,6 +293,8 @@ def calculate_payment(req: CalculationRequest) -> CalculationResponse:
     final_expected_payment = quantize_currency(raw_expected_payment)
     final_received = quantize_currency(req.received_payment) if req.received_payment is not None else None
 
+    reconciliation_step_text = None
+
     if final_received is not None:
         raw_diff = raw_expected_payment - req.received_payment
         final_diff = quantize_currency(raw_diff)
@@ -151,31 +304,64 @@ def calculate_payment(req: CalculationRequest) -> CalculationResponse:
             is_shortfall = True
             verdict_te = f"రైతుకు రావాల్సిన బకాయి (తక్కువ చెల్లింపు): ₹{final_diff}"
             verdict_en = f"Farmer Payment Shortfall (Underpayment): ₹{final_diff}"
+            reconciliation_step_text = (
+                f"రావలసిన మొత్తం ₹{final_expected_payment} - అందిన మొత్తం ₹{final_received} = "
+                f"బకాయి ₹{final_diff} (Expected ₹{final_expected_payment} - Received ₹{final_received} = Shortfall ₹{final_diff})"
+            )
         elif final_diff < Decimal("0"):
             is_surplus = True
             surplus_abs = abs(final_diff)
             verdict_te = f"అదనంగా అందిన మొత్తం (ఎక్కువ చెల్లింపు): ₹{surplus_abs}"
             verdict_en = f"Excess Payment Received: ₹{surplus_abs}"
+            reconciliation_step_text = (
+                f"అందిన మొత్తం ₹{final_received} - రావలసిన మొత్తం ₹{final_expected_payment} = "
+                f"అదనపు చెల్లింపు ₹{surplus_abs} (Surplus payment ₹{surplus_abs})"
+            )
         else:
             is_exact_match = True
             verdict_te = "చెల్లింపు ఖచ్చితంగా సరిపోయింది (పైసా పైసా సరిపోయింది)."
             verdict_en = "Payment matches exact expected amount."
+            reconciliation_step_text = (
+                f"రావలసిన మొత్తం ₹{final_expected_payment} = అందిన మొత్తం ₹{final_received} (పైసా పైసా సరిపోయింది / Exact match)"
+            )
     else:
         verdict_te = f"రైతుకు అందవలసిన నికర మొత్తం: ₹{final_expected_payment}"
         verdict_en = f"Net Expected Amount Due to Farmer: ₹{final_expected_payment}"
 
+    # 9. Build transparent calculation breakdown
+    q_gross_kg = quantize_weight(raw_gross_kg)
+    q_gross_qtl = quantize_weight(raw_gross_qtl)
+    q_ded_kg = quantize_weight(raw_ded_kg)
+    q_ded_qtl = quantize_weight(raw_ded_qtl)
+    q_net_kg = quantize_weight(raw_net_kg)
+    q_net_qtl = quantize_weight(raw_net_qtl)
+    q_rate_qtl = quantize_currency(raw_rate_per_qtl)
+    q_gross_amt = quantize_currency(raw_gross_amount)
+    q_charges = quantize_currency(raw_charges)
+
+    steps = CalculationStepBreakdown(
+        step_1_gross_weight=f"{q_gross_kg} kg ({q_gross_qtl} క్వింటాళ్లు / quintals)",
+        step_2_weight_deduction=f"{q_ded_kg} kg ({q_ded_qtl} క్వింటాళ్లు / quintals)",
+        step_3_net_weight=f"{q_net_kg} kg ({q_net_qtl} క్వింటాళ్లు / quintals)",
+        step_4_agreed_rate=f"₹{q_rate_qtl} ప్రతి క్వింటాలుకు (per quintal)",
+        step_5_gross_payable=f"{q_net_qtl} qtl × ₹{q_rate_qtl} = ₹{q_gross_amt}",
+        step_6_additional_charges=f"హమాలీ / ఇతర చార్జీలు: ₹{q_charges}",
+        step_7_net_expected_payment=f"₹{q_gross_amt} - ₹{q_charges} = ₹{final_expected_payment}",
+        step_8_payment_reconciliation=reconciliation_step_text,
+    )
+
     return CalculationResponse(
         crop_name=req.crop_name,
         confirmed_by_farmer=True,
-        gross_weight_quintals=quantize_weight(raw_gross_qtl),
-        gross_weight_kg=quantize_weight(raw_gross_kg),
-        weight_deduction_quintals=quantize_weight(raw_ded_qtl),
-        weight_deduction_kg=quantize_weight(raw_ded_kg),
-        net_weight_quintals=quantize_weight(raw_net_qtl),
-        net_weight_kg=quantize_weight(raw_net_kg),
-        agreed_rate_per_quintal=quantize_currency(raw_rate_per_qtl),
-        gross_amount_inr=quantize_currency(raw_gross_amount),
-        additional_charges_inr=quantize_currency(raw_charges),
+        gross_weight_quintals=q_gross_qtl,
+        gross_weight_kg=q_gross_kg,
+        weight_deduction_quintals=q_ded_qtl,
+        weight_deduction_kg=q_ded_kg,
+        net_weight_quintals=q_net_qtl,
+        net_weight_kg=q_net_kg,
+        agreed_rate_per_quintal=q_rate_qtl,
+        gross_amount_inr=q_gross_amt,
+        additional_charges_inr=q_charges,
         expected_payment_inr=final_expected_payment,
         received_payment_inr=final_received,
         payment_difference_inr=diff,
@@ -184,4 +370,5 @@ def calculate_payment(req: CalculationRequest) -> CalculationResponse:
         is_exact_match=is_exact_match,
         verdict_telugu=verdict_te,
         verdict_english=verdict_en,
+        steps=steps,
     )

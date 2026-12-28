@@ -10,7 +10,7 @@ def test_health_endpoint():
     data = response.json()
     assert data["status"] == "ok"
     assert data["app"] == "PantaSaakshi"
-    assert data["version"] == "0.1.0"
+    assert data["version"] == "0.2.0"
     assert "Decimal" in data["deterministic_engine"]
     assert "gemini_configured" in data
     assert isinstance(data["gemini_configured"], bool)
