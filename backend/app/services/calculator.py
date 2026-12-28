@@ -97,6 +97,8 @@ def validate_transaction_payload(req: TransactionValidationRequest) -> Transacti
         missing_fields.append("agreed_rate (ఒప్పుకున్న ధర)")
     if req.additional_charges is None:
         missing_fields.append("additional_charges (హమాలీ / ఇతర చార్జీలు)")
+    if req.received_payment is None:
+        missing_fields.append("received_payment (అందిన మొత్తం)")
 
     # 2. Guardrails & Sanity Checks
     raw_gross_kg: Optional[Decimal] = None
@@ -184,6 +186,8 @@ def validate_transaction_payload(req: TransactionValidationRequest) -> Transacti
             rate_qtl = req.agreed_rate * Decimal("100")
         elif req.rate_unit == WeightUnit.METRIC_TON:
             rate_qtl = req.agreed_rate / Decimal("10")
+        elif req.rate_unit == WeightUnit.BAG and req.kg_per_bag and req.kg_per_bag > Decimal("0"):
+            rate_qtl = req.agreed_rate * (Decimal("100") / req.kg_per_bag)
         else:
             rate_qtl = req.agreed_rate
 
@@ -265,6 +269,13 @@ def calculate_payment(req: CalculationRequest) -> CalculationResponse:
         raw_rate_per_qtl = req.agreed_rate * Decimal("100")
     elif req.rate_unit == WeightUnit.METRIC_TON:
         raw_rate_per_qtl = req.agreed_rate / Decimal("10")
+    elif req.rate_unit == WeightUnit.BAG:
+        if req.kg_per_bag is None or req.kg_per_bag <= Decimal("0"):
+            raise ValueError(
+                "బస్తా యూనిట్ ధర లెక్కించడానికి ఒక్కో బస్తా బరువు (kg per bag) తప్పనిసరి. "
+                "Bag weight in kg is mandatory when rate unit is 'bag'."
+            )
+        raw_rate_per_qtl = req.agreed_rate * (Decimal("100") / req.kg_per_bag)
     else:
         raise ValueError(f"సమర్థించని ధర యూనిట్ (Unsupported rate unit): {req.rate_unit}")
 
