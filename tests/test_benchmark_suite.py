@@ -47,7 +47,12 @@ def test_live_benchmark_budget_and_prerequisites():
         controller._increment_request("Request 10 (exceeds budget)")
 
     # run_live_benchmark should cleanly stop and report missing prerequisite
-    outcome = run_live_benchmark()
+    outcome = run_live_benchmark(data_dir="nonexistent_dir")
     assert outcome["request_count"] == 0
     assert "error" in outcome
+
+    # When assets and key exist, verify ready status without making live calls
+    outcome_ready = run_live_benchmark()
+    assert outcome_ready["request_count"] == 0
+    assert outcome_ready["status"] == "ready"
 

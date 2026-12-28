@@ -359,14 +359,14 @@ class LiveBenchmarkController:
             )
 
 
-def run_live_benchmark() -> Dict[str, Any]:
+def run_live_benchmark(data_dir: str = "data/benchmark") -> Dict[str, Any]:
     """
     Executes the live benchmark suite adhering to:
     1. Maximum 9 requests total (discovery + 3 audio + 3 image + 1 tts + 1 chat).
     2. No text prompt substitution for audio or image.
     3. No automatic retries.
     """
-    controller = LiveBenchmarkController()
+    controller = LiveBenchmarkController(data_dir=data_dir)
     status = controller.check_prerequisites()
 
     if not status["has_api_key"]:
