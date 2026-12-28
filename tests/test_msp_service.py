@@ -9,7 +9,7 @@ from backend.app.services.calculator import calculate_payment
 def test_msp_catalogue_metadata_and_crops():
     """Verify official MSP dataset version, verification date, and official PIB sources."""
     cat = msp_service.get_catalogue()
-    assert cat.dataset_version == "2026.12"
+    assert cat.dataset_version == "2026.12.1"
     assert cat.last_verified_date == "2026-12-28"
     assert cat.total_crops >= 20
 

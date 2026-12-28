@@ -69,6 +69,7 @@ class MSPService:
                     msp_inr_per_quintal=Decimal(s_data["msp_inr_per_quintal"]),
                     source_url=s_data["source_url"],
                     pib_release_id=s_data["pib_release_id"],
+                    publication_date=s_data.get("publication_date"),
                 )
 
             # If filtering by season and crop has no matching season, skip unless it's non-MSP
@@ -230,6 +231,7 @@ class MSPService:
         status = season_data.get("status", "CURRENTLY_APPLICABLE")
         pib_url = season_data.get("source_url")
         pib_id = season_data.get("pib_release_id")
+        pib_pub_date = season_data.get("publication_date")
 
         rate_diff = req.agreed_rate_per_quintal - msp_rate
         is_above = rate_diff > Decimal("0")
@@ -291,6 +293,7 @@ class MSPService:
             explanation_english=explanation_en,
             source_url=pib_url,
             pib_release_id=pib_id,
+            publication_date=pib_pub_date,
         )
 
 

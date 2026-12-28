@@ -10,6 +10,7 @@ class SeasonalMSPDetail(BaseModel):
     msp_inr_per_quintal: Decimal
     source_url: str
     pib_release_id: str
+    publication_date: Optional[str] = Field(None, description="Official PIB publication date (YYYY-MM-DD)")
 
 
 class MSPCropDetail(BaseModel):
@@ -71,6 +72,7 @@ class MSPComparisonResponse(BaseModel):
     explanation_english: str
     source_url: Optional[str] = None
     pib_release_id: Optional[str] = None
+    publication_date: Optional[str] = Field(None, description="Official PIB release publication date")
     statutory_disclaimer: str = (
         "అధికారిక కనీస మద్దతు ధర (Official MSP benchmark) అనేది ప్రభుత్వ కొనుగోలు సూచిక మాత్రమే. "
         "ఇది ప్రతి ప్రైవేట్ వ్యాపారి తప్పనిసరిగా చెల్లించాల్సిన చట్టబద్ధమైన గ్యారంటీ ధర కాదు. "

@@ -1,0 +1,394 @@
+{
+  "reference_metadata": {
+    "fixture_name": "Independent Official PIB MSP Reference Benchmark",
+    "description": "Authoritative ground truth records transcribed directly from Government of India Press Information Bureau (PIB) tables",
+    "pib_releases": [
+      {
+        "pib_release_id": "2269182",
+        "title": "CCEA approves Minimum Support Prices (MSP) for Kharif Crops for Marketing Season 2026-27",
+        "publication_date": "2026-06-05",
+        "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
+        "season": "KMS 2026-27",
+        "status": "CURRENTLY_APPLICABLE"
+      },
+      {
+        "pib_release_id": "2316956",
+        "title": "MSP for Rabi Crops for Marketing Season 2027-28 and RMS 2026-27 approved by CCEA",
+        "publication_date": "2026-09-30",
+        "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
+        "seasons": ["RMS 2026-27", "RMS 2027-28"]
+      },
+      {
+        "pib_release_id": "2232109",
+        "title": "MSP for Raw Jute for 2026-27 Season approved by CCEA",
+        "publication_date": "2026-02-24",
+        "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2232109",
+        "season": "Season 2026-27",
+        "status": "CURRENTLY_APPLICABLE"
+      },
+      {
+        "pib_release_id": "2347450",
+        "title": "CCEA approves Minimum Support Prices (MSP) for Copra for 2027 Season and 2026 Season",
+        "publication_date": "2026-12-09",
+        "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2347450",
+        "seasons": ["Season 2026", "Season 2027"]
+      }
+    ]
+  },
+  "official_msp_records": [
+    {
+      "crop_id": "paddy_common",
+      "canonical_name": "Paddy (Common)",
+      "variety": "Common",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "2441.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "paddy_grade_a",
+      "canonical_name": "Paddy (Grade 'A')",
+      "variety": "Grade A",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "2461.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "jowar_hybrid",
+      "canonical_name": "Jowar (Hybrid)",
+      "variety": "Hybrid",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "4023.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "jowar_maldandi",
+      "canonical_name": "Jowar (Maldandi)",
+      "variety": "Maldandi",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "4073.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "bajra",
+      "canonical_name": "Bajra (Pearl Millet)",
+      "variety": "FAQ",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "2900.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "maize",
+      "canonical_name": "Maize",
+      "variety": "FAQ",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "2410.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "ragi",
+      "canonical_name": "Ragi (Finger Millet)",
+      "variety": "FAQ",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "5205.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "tur_arhar",
+      "canonical_name": "Tur / Arhar (Red Gram)",
+      "variety": "FAQ",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "8450.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "moong",
+      "canonical_name": "Moong (Green Gram)",
+      "variety": "FAQ",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "8780.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "urad",
+      "canonical_name": "Urad (Black Gram)",
+      "variety": "FAQ",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "8200.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "groundnut",
+      "canonical_name": "Groundnut-in-shell",
+      "variety": "In-shell",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "7517.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "soybean_yellow",
+      "canonical_name": "Soyabean (Yellow)",
+      "variety": "Yellow",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "5708.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "sunflower_seed",
+      "canonical_name": "Sunflower Seed",
+      "variety": "FAQ",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "8343.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "sesamum",
+      "canonical_name": "Sesamum (Til)",
+      "variety": "FAQ",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "10346.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "nigerseed",
+      "canonical_name": "Nigerseed",
+      "variety": "FAQ",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "10052.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "cotton_medium_staple",
+      "canonical_name": "Cotton (Medium Staple)",
+      "variety": "Medium Staple",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "8267.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "cotton_long_staple",
+      "canonical_name": "Cotton (Long Staple)",
+      "variety": "Long Staple",
+      "season": "KMS 2026-27",
+      "msp_inr_per_quintal": "8667.00",
+      "pib_release_id": "2269182",
+      "publication_date": "2026-06-05",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "wheat",
+      "canonical_name": "Wheat",
+      "variety": "FAQ",
+      "season": "RMS 2026-27",
+      "msp_inr_per_quintal": "2585.00",
+      "pib_release_id": "2316956",
+      "publication_date": "2026-09-30",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "wheat",
+      "canonical_name": "Wheat",
+      "variety": "FAQ",
+      "season": "RMS 2027-28",
+      "msp_inr_per_quintal": "2610.00",
+      "pib_release_id": "2316956",
+      "publication_date": "2026-09-30",
+      "status": "ANNOUNCED_FUTURE"
+    },
+    {
+      "crop_id": "barley",
+      "canonical_name": "Barley",
+      "variety": "FAQ",
+      "season": "RMS 2026-27",
+      "msp_inr_per_quintal": "2150.00",
+      "pib_release_id": "2316956",
+      "publication_date": "2026-09-30",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "barley",
+      "canonical_name": "Barley",
+      "variety": "FAQ",
+      "season": "RMS 2027-28",
+      "msp_inr_per_quintal": "2286.00",
+      "pib_release_id": "2316956",
+      "publication_date": "2026-09-30",
+      "status": "ANNOUNCED_FUTURE"
+    },
+    {
+      "crop_id": "gram_chana",
+      "canonical_name": "Gram (Chana)",
+      "variety": "FAQ",
+      "season": "RMS 2026-27",
+      "msp_inr_per_quintal": "5875.00",
+      "pib_release_id": "2316956",
+      "publication_date": "2026-09-30",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "gram_chana",
+      "canonical_name": "Gram (Chana)",
+      "variety": "FAQ",
+      "season": "RMS 2027-28",
+      "msp_inr_per_quintal": "5958.00",
+      "pib_release_id": "2316956",
+      "publication_date": "2026-09-30",
+      "status": "ANNOUNCED_FUTURE"
+    },
+    {
+      "crop_id": "lentil_masur",
+      "canonical_name": "Lentil (Masur)",
+      "variety": "FAQ",
+      "season": "RMS 2026-27",
+      "msp_inr_per_quintal": "7000.00",
+      "pib_release_id": "2316956",
+      "publication_date": "2026-09-30",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "lentil_masur",
+      "canonical_name": "Lentil (Masur)",
+      "variety": "FAQ",
+      "season": "RMS 2027-28",
+      "msp_inr_per_quintal": "7390.00",
+      "pib_release_id": "2316956",
+      "publication_date": "2026-09-30",
+      "status": "ANNOUNCED_FUTURE"
+    },
+    {
+      "crop_id": "rapeseed_mustard",
+      "canonical_name": "Rapeseed & Mustard",
+      "variety": "FAQ",
+      "season": "RMS 2026-27",
+      "msp_inr_per_quintal": "6200.00",
+      "pib_release_id": "2316956",
+      "publication_date": "2026-09-30",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "rapeseed_mustard",
+      "canonical_name": "Rapeseed & Mustard",
+      "variety": "FAQ",
+      "season": "RMS 2027-28",
+      "msp_inr_per_quintal": "6613.00",
+      "pib_release_id": "2316956",
+      "publication_date": "2026-09-30",
+      "status": "ANNOUNCED_FUTURE"
+    },
+    {
+      "crop_id": "safflower",
+      "canonical_name": "Safflower",
+      "variety": "FAQ",
+      "season": "RMS 2026-27",
+      "msp_inr_per_quintal": "6540.00",
+      "pib_release_id": "2316956",
+      "publication_date": "2026-09-30",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "safflower",
+      "canonical_name": "Safflower",
+      "variety": "FAQ",
+      "season": "RMS 2027-28",
+      "msp_inr_per_quintal": "7215.00",
+      "pib_release_id": "2316956",
+      "publication_date": "2026-09-30",
+      "status": "ANNOUNCED_FUTURE"
+    },
+    {
+      "crop_id": "raw_jute_td3",
+      "canonical_name": "Raw Jute",
+      "variety": "TD-3",
+      "season": "Season 2026-27",
+      "msp_inr_per_quintal": "5925.00",
+      "pib_release_id": "2232109",
+      "publication_date": "2026-02-24",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "copra_milling",
+      "canonical_name": "Copra (Milling)",
+      "variety": "Milling FAQ",
+      "season": "Season 2026",
+      "msp_inr_per_quintal": "12027.00",
+      "pib_release_id": "2347450",
+      "publication_date": "2026-12-09",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "copra_milling",
+      "canonical_name": "Copra (Milling)",
+      "variety": "Milling FAQ",
+      "season": "Season 2027",
+      "msp_inr_per_quintal": "12428.00",
+      "pib_release_id": "2347450",
+      "publication_date": "2026-12-09",
+      "status": "ANNOUNCED_FUTURE"
+    },
+    {
+      "crop_id": "copra_ball",
+      "canonical_name": "Copra (Ball)",
+      "variety": "Ball",
+      "season": "Season 2026",
+      "msp_inr_per_quintal": "12500.00",
+      "pib_release_id": "2347450",
+      "publication_date": "2026-12-09",
+      "status": "CURRENTLY_APPLICABLE"
+    },
+    {
+      "crop_id": "copra_ball",
+      "canonical_name": "Copra (Ball)",
+      "variety": "Ball",
+      "season": "Season 2027",
+      "msp_inr_per_quintal": "12917.00",
+      "pib_release_id": "2347450",
+      "publication_date": "2026-12-09",
+      "status": "ANNOUNCED_FUTURE"
+    }
+  ],
+  "non_msp_records": [
+    {
+      "crop_id": "red_chili",
+      "canonical_name": "Red Chili",
+      "has_msp": false,
+      "reason": "Not covered under Government of India Minimum Support Price (MSP). Market prices determined purely through APMC mandi auctions."
+    },
+    {
+      "crop_id": "turmeric",
+      "canonical_name": "Turmeric",
+      "has_msp": false,
+      "reason": "Not covered under Government of India Minimum Support Price (MSP). Market prices determined purely through APMC mandi auctions."
+    }
+  ]
+}

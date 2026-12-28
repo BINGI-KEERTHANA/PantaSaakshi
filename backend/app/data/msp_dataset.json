@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "dataset_version": "2026.12",
+    "dataset_version": "2026.12.1",
     "last_verified_date": "2026-12-28",
     "authority": "Commission for Agricultural Costs & Prices (CACP) / Ministry of Agriculture & Farmers Welfare (MoA&FW), Government of India",
     "notes": "Versioned dataset reflecting official Government of India Minimum Support Prices (MSP) benchmarks as of December 28, 2026. Distinguishes currently applicable marketing seasons from announced future seasons.",
@@ -16,14 +16,14 @@
         "season": "Rabi Marketing Season (RMS) 2026-27",
         "pib_release_id": "2316956",
         "publication_date": "2026-09-30",
-        "url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
         "applicability": "CURRENTLY_APPLICABLE"
       },
       {
         "season": "Rabi Marketing Season (RMS) 2027-28",
         "pib_release_id": "2316956",
         "publication_date": "2026-09-30",
-        "url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
         "applicability": "ANNOUNCED_FUTURE"
       },
       {
@@ -64,24 +64,50 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "2441.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         },
         "KMS 2024-25": {
           "status": "HISTORICAL",
           "effective_start": "2024-10-01",
           "effective_end": "2025-09-30",
           "msp_inr_per_quintal": "2300.00",
-          "source_url": "https://pib.gov.in",
-          "pib_release_id": "2026402"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2026402",
+          "pib_release_id": "2026402",
+          "publication_date": "2024-06-19"
         }
       },
       "aliases": {
-        "te": ["వరి", "వడ్లు", "ధాన్యం", "వరి ధాన్యం", "ప్యాడీ"],
-        "en": ["paddy", "rice", "paddy common", "dhan"],
-        "hi": ["धान", "चावल", "धान सामान्य"],
-        "ta": ["நெல்", "அரிசி"],
-        "kn": ["ಭತ್ತ", "ಅಕ್ಕಿ"],
-        "mr": ["भात", "धान्य"]
+        "te": [
+          "వరి",
+          "వడ్లు",
+          "ధాన్యం",
+          "వరి ధాన్యం",
+          "ప్యాడీ"
+        ],
+        "en": [
+          "paddy",
+          "rice",
+          "paddy common",
+          "dhan"
+        ],
+        "hi": [
+          "धान",
+          "चावल",
+          "धान सामान्य"
+        ],
+        "ta": [
+          "நெல்",
+          "அரிசி"
+        ],
+        "kn": [
+          "ಭತ್ತ",
+          "ಅಕ್ಕಿ"
+        ],
+        "mr": [
+          "भात",
+          "धान्य"
+        ]
       }
     },
     {
@@ -98,23 +124,40 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "2461.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         },
         "KMS 2024-25": {
           "status": "HISTORICAL",
           "effective_start": "2024-10-01",
           "effective_end": "2025-09-30",
           "msp_inr_per_quintal": "2320.00",
-          "source_url": "https://pib.gov.in",
-          "pib_release_id": "2026402"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2026402",
+          "pib_release_id": "2026402",
+          "publication_date": "2024-06-19"
         }
       },
       "aliases": {
-        "te": ["వరి గ్రేడ్ ఎ", "సన్న రకం వడ్లు", "గ్రేడ్ ఎ వరి"],
-        "en": ["paddy grade a", "fine paddy", "paddy grade 'a'"],
-        "hi": ["धान ग्रेड 'ए'", "बारीक धान"],
-        "ta": ["நெல் கிரேடு ஏ"],
-        "kn": ["ಭತ್ತ ಗ್ರೇಡ್ ಎ"]
+        "te": [
+          "వరి గ్రేడ్ ఎ",
+          "సన్న రకం వడ్లు",
+          "గ్రేడ్ ఎ వరి"
+        ],
+        "en": [
+          "paddy grade a",
+          "fine paddy",
+          "paddy grade 'a'"
+        ],
+        "hi": [
+          "धान ग्रेड 'ए'",
+          "बारीक धान"
+        ],
+        "ta": [
+          "நெல் கிரேடு ஏ"
+        ],
+        "kn": [
+          "ಭತ್ತ ಗ್ರೇಡ್ ಎ"
+        ]
       }
     },
     {
@@ -131,13 +174,25 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "4023.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["జొన్న", "జొన్నలు", "హైబ్రిడ్ జొన్నలు"],
-        "en": ["jowar", "sorghum", "jowar hybrid"],
-        "hi": ["ज्वार", "ज्वार हाइब्रिड"]
+        "te": [
+          "జొన్న",
+          "జొన్నలు",
+          "హైబ్రిడ్ జొన్నలు"
+        ],
+        "en": [
+          "jowar",
+          "sorghum",
+          "jowar hybrid"
+        ],
+        "hi": [
+          "ज्वार",
+          "ज्वार हाइब्रिड"
+        ]
       }
     },
     {
@@ -154,13 +209,22 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "4073.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["మాల్దండి జొన్నలు", "దేశవాళీ జొన్నలు"],
-        "en": ["jowar maldandi", "maldandi sorghum"],
-        "hi": ["ज्वार मालदंडी"]
+        "te": [
+          "మాల్దండి జొన్నలు",
+          "దేశవాళీ జొన్నలు"
+        ],
+        "en": [
+          "jowar maldandi",
+          "maldandi sorghum"
+        ],
+        "hi": [
+          "ज्वार मालदंडी"
+        ]
       }
     },
     {
@@ -177,13 +241,22 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "2900.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["సజ్జలు", "సజ్జ"],
-        "en": ["bajra", "pearl millet"],
-        "hi": ["बाजरा"]
+        "te": [
+          "సజ్జలు",
+          "సజ్జ"
+        ],
+        "en": [
+          "bajra",
+          "pearl millet"
+        ],
+        "hi": [
+          "बाजरा"
+        ]
       }
     },
     {
@@ -200,13 +273,24 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "2410.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["మొక్కజొన్న", "మక్కలు", "మక్కజొన్న"],
-        "en": ["maize", "corn", "makka"],
-        "hi": ["मक्का"]
+        "te": [
+          "మొక్కజొన్న",
+          "మక్కలు",
+          "మక్కజొన్న"
+        ],
+        "en": [
+          "maize",
+          "corn",
+          "makka"
+        ],
+        "hi": [
+          "मक्का"
+        ]
       }
     },
     {
@@ -223,13 +307,24 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "5205.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["రాగులు", "తైదలు", "రాగి"],
-        "en": ["ragi", "finger millet"],
-        "hi": ["रागी", "मंडुआ"]
+        "te": [
+          "రాగులు",
+          "తైదలు",
+          "రాగి"
+        ],
+        "en": [
+          "ragi",
+          "finger millet"
+        ],
+        "hi": [
+          "रागी",
+          "मंडुआ"
+        ]
       }
     },
     {
@@ -246,13 +341,26 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "8450.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["కందులు", "కంది పప్పు", "తూర్"],
-        "en": ["tur", "arhar", "red gram", "pigeon pea"],
-        "hi": ["अरहर", "तूर"]
+        "te": [
+          "కందులు",
+          "కంది పప్పు",
+          "తూర్"
+        ],
+        "en": [
+          "tur",
+          "arhar",
+          "red gram",
+          "pigeon pea"
+        ],
+        "hi": [
+          "अरहर",
+          "तूर"
+        ]
       }
     },
     {
@@ -269,13 +377,22 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "8780.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["పెసలు", "పెసర పప్పు"],
-        "en": ["moong", "green gram"],
-        "hi": ["मूंग"]
+        "te": [
+          "పెసలు",
+          "పెసర పప్పు"
+        ],
+        "en": [
+          "moong",
+          "green gram"
+        ],
+        "hi": [
+          "मूंग"
+        ]
       }
     },
     {
@@ -292,13 +409,23 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "8200.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["మినుములు", "మినప్పప్పు", "ఉద్ది"],
-        "en": ["urad", "black gram"],
-        "hi": ["उड़द"]
+        "te": [
+          "మినుములు",
+          "మినప్పప్పు",
+          "ఉద్ది"
+        ],
+        "en": [
+          "urad",
+          "black gram"
+        ],
+        "hi": [
+          "उड़द"
+        ]
       }
     },
     {
@@ -315,13 +442,24 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "7517.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["వేరుశనగ", "పల్లీలు", "వేరుసెనగ కాయలు"],
-        "en": ["groundnut", "peanut", "groundnut in shell"],
-        "hi": ["मूंगफली"]
+        "te": [
+          "వేరుశనగ",
+          "పల్లీలు",
+          "వేరుసెనగ కాయలు"
+        ],
+        "en": [
+          "groundnut",
+          "peanut",
+          "groundnut in shell"
+        ],
+        "hi": [
+          "मूंगफली"
+        ]
       }
     },
     {
@@ -338,13 +476,24 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "5708.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["సోయాబీన్", "సోయా చిక్కుడు"],
-        "en": ["soyabean", "soybean", "soyabean yellow"],
-        "hi": ["सोयाबीन", "सोयाबीन पीली"]
+        "te": [
+          "సోయాబీన్",
+          "సోయా చిక్కుడు"
+        ],
+        "en": [
+          "soyabean",
+          "soybean",
+          "soyabean yellow"
+        ],
+        "hi": [
+          "सोयाबीन",
+          "सोयाबीन पीली"
+        ]
       }
     },
     {
@@ -361,13 +510,22 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "8343.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["పొద్దుతిరుగుడు", "సన్‌ఫ్లవర్"],
-        "en": ["sunflower", "sunflower seed"],
-        "hi": ["सूरजमुखी"]
+        "te": [
+          "పొద్దుతిరుగుడు",
+          "సన్‌ఫ్లవర్"
+        ],
+        "en": [
+          "sunflower",
+          "sunflower seed"
+        ],
+        "hi": [
+          "सूरजमुखी"
+        ]
       }
     },
     {
@@ -384,13 +542,23 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "10346.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["నువ్వులు", "నువ్వు గింజలు"],
-        "en": ["sesamum", "sesame", "til"],
-        "hi": ["तिल"]
+        "te": [
+          "నువ్వులు",
+          "నువ్వు గింజలు"
+        ],
+        "en": [
+          "sesamum",
+          "sesame",
+          "til"
+        ],
+        "hi": [
+          "तिल"
+        ]
       }
     },
     {
@@ -407,13 +575,23 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "10052.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["వలసలు", "రాంతిల"],
-        "en": ["nigerseed", "niger seed", "ramtil"],
-        "hi": ["रामतिल"]
+        "te": [
+          "వలసలు",
+          "రాంతిల"
+        ],
+        "en": [
+          "nigerseed",
+          "niger seed",
+          "ramtil"
+        ],
+        "hi": [
+          "रामतिल"
+        ]
       }
     },
     {
@@ -430,13 +608,25 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "8267.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["పత్తి", "దూది", "మధ్యస్థ పత్తి"],
-        "en": ["cotton", "cotton medium staple", "kapas"],
-        "hi": ["कपास", "कपास मध्यम रेशा"]
+        "te": [
+          "పత్తి",
+          "దూది",
+          "మధ్యస్థ పత్తి"
+        ],
+        "en": [
+          "cotton",
+          "cotton medium staple",
+          "kapas"
+        ],
+        "hi": [
+          "कपास",
+          "कपास मध्यम रेशा"
+        ]
       }
     },
     {
@@ -453,13 +643,22 @@
           "effective_end": "2027-09-30",
           "msp_inr_per_quintal": "8667.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182",
-          "pib_release_id": "2269182"
+          "pib_release_id": "2269182",
+          "publication_date": "2026-06-05"
         }
       },
       "aliases": {
-        "te": ["పొడవు పత్తి", "సన్న పింజ పత్తి"],
-        "en": ["cotton long staple", "long staple cotton"],
-        "hi": ["कपास लंबा रेशा"]
+        "te": [
+          "పొడవు పత్తి",
+          "సన్న పింజ పత్తి"
+        ],
+        "en": [
+          "cotton long staple",
+          "long staple cotton"
+        ],
+        "hi": [
+          "कपास लंबा रेशा"
+        ]
       }
     },
     {
@@ -475,22 +674,32 @@
           "effective_start": "2026-04-01",
           "effective_end": "2027-03-31",
           "msp_inr_per_quintal": "2585.00",
-          "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
-          "pib_release_id": "2316956"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
+          "pib_release_id": "2316956",
+          "publication_date": "2026-09-30"
         },
         "RMS 2027-28": {
           "status": "ANNOUNCED_FUTURE",
           "effective_start": "2027-04-01",
           "effective_end": "2028-03-31",
           "msp_inr_per_quintal": "2610.00",
-          "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
-          "pib_release_id": "2316956"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
+          "pib_release_id": "2316956",
+          "publication_date": "2026-09-30"
         }
       },
       "aliases": {
-        "te": ["గోధుమలు", "గోధుమ"],
-        "en": ["wheat", "gehun"],
-        "hi": ["गेहूं"]
+        "te": [
+          "గోధుమలు",
+          "గోధుమ"
+        ],
+        "en": [
+          "wheat",
+          "gehun"
+        ],
+        "hi": [
+          "गेहूं"
+        ]
       }
     },
     {
@@ -506,22 +715,32 @@
           "effective_start": "2026-04-01",
           "effective_end": "2027-03-31",
           "msp_inr_per_quintal": "2150.00",
-          "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
-          "pib_release_id": "2316956"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
+          "pib_release_id": "2316956",
+          "publication_date": "2026-09-30"
         },
         "RMS 2027-28": {
           "status": "ANNOUNCED_FUTURE",
           "effective_start": "2027-04-01",
           "effective_end": "2028-03-31",
           "msp_inr_per_quintal": "2286.00",
-          "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
-          "pib_release_id": "2316956"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
+          "pib_release_id": "2316956",
+          "publication_date": "2026-09-30"
         }
       },
       "aliases": {
-        "te": ["బార్లీ", "యవలు"],
-        "en": ["barley", "jau"],
-        "hi": ["जौ"]
+        "te": [
+          "బార్లీ",
+          "యవలు"
+        ],
+        "en": [
+          "barley",
+          "jau"
+        ],
+        "hi": [
+          "जौ"
+        ]
       }
     },
     {
@@ -537,22 +756,35 @@
           "effective_start": "2026-04-01",
           "effective_end": "2027-03-31",
           "msp_inr_per_quintal": "5875.00",
-          "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
-          "pib_release_id": "2316956"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
+          "pib_release_id": "2316956",
+          "publication_date": "2026-09-30"
         },
         "RMS 2027-28": {
           "status": "ANNOUNCED_FUTURE",
           "effective_start": "2027-04-01",
           "effective_end": "2028-03-31",
           "msp_inr_per_quintal": "5958.00",
-          "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
-          "pib_release_id": "2316956"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
+          "pib_release_id": "2316956",
+          "publication_date": "2026-09-30"
         }
       },
       "aliases": {
-        "te": ["శనగలు", "చనగలు", "హరబర"],
-        "en": ["gram", "chana", "chickpea", "bengal gram"],
-        "hi": ["चना"]
+        "te": [
+          "శనగలు",
+          "చనగలు",
+          "హరబర"
+        ],
+        "en": [
+          "gram",
+          "chana",
+          "chickpea",
+          "bengal gram"
+        ],
+        "hi": [
+          "चना"
+        ]
       }
     },
     {
@@ -568,22 +800,34 @@
           "effective_start": "2026-04-01",
           "effective_end": "2027-03-31",
           "msp_inr_per_quintal": "7000.00",
-          "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
-          "pib_release_id": "2316956"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
+          "pib_release_id": "2316956",
+          "publication_date": "2026-09-30"
         },
         "RMS 2027-28": {
           "status": "ANNOUNCED_FUTURE",
           "effective_start": "2027-04-01",
           "effective_end": "2028-03-31",
           "msp_inr_per_quintal": "7390.00",
-          "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
-          "pib_release_id": "2316956"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
+          "pib_release_id": "2316956",
+          "publication_date": "2026-09-30"
         }
       },
       "aliases": {
-        "te": ["మసూర్", "ఎర్ర కందులు", "మసూర్ పప్పు"],
-        "en": ["lentil", "masur", "masoor"],
-        "hi": ["मसूर"]
+        "te": [
+          "మసూర్",
+          "ఎర్ర కందులు",
+          "మసూర్ పప్పు"
+        ],
+        "en": [
+          "lentil",
+          "masur",
+          "masoor"
+        ],
+        "hi": [
+          "मसूर"
+        ]
       }
     },
     {
@@ -599,22 +843,34 @@
           "effective_start": "2026-04-01",
           "effective_end": "2027-03-31",
           "msp_inr_per_quintal": "6200.00",
-          "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
-          "pib_release_id": "2316956"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
+          "pib_release_id": "2316956",
+          "publication_date": "2026-09-30"
         },
         "RMS 2027-28": {
           "status": "ANNOUNCED_FUTURE",
           "effective_start": "2027-04-01",
           "effective_end": "2028-03-31",
           "msp_inr_per_quintal": "6613.00",
-          "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
-          "pib_release_id": "2316956"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
+          "pib_release_id": "2316956",
+          "publication_date": "2026-09-30"
         }
       },
       "aliases": {
-        "te": ["ఆవాలు", "రాయ్"],
-        "en": ["mustard", "rapeseed", "sarson"],
-        "hi": ["सरसों", "राई"]
+        "te": [
+          "ఆవాలు",
+          "రాయ్"
+        ],
+        "en": [
+          "mustard",
+          "rapeseed",
+          "sarson"
+        ],
+        "hi": [
+          "सरसों",
+          "राई"
+        ]
       }
     },
     {
@@ -630,22 +886,32 @@
           "effective_start": "2026-04-01",
           "effective_end": "2027-03-31",
           "msp_inr_per_quintal": "6540.00",
-          "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
-          "pib_release_id": "2316956"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
+          "pib_release_id": "2316956",
+          "publication_date": "2026-09-30"
         },
         "RMS 2027-28": {
           "status": "ANNOUNCED_FUTURE",
           "effective_start": "2027-04-01",
           "effective_end": "2028-03-31",
           "msp_inr_per_quintal": "7215.00",
-          "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2316956",
-          "pib_release_id": "2316956"
+          "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316956",
+          "pib_release_id": "2316956",
+          "publication_date": "2026-09-30"
         }
       },
       "aliases": {
-        "te": ["కుసుమలు", "కుసుమ గింజలు"],
-        "en": ["safflower", "kardi"],
-        "hi": ["कुसुम"]
+        "te": [
+          "కుసుమలు",
+          "కుసుమ గింజలు"
+        ],
+        "en": [
+          "safflower",
+          "kardi"
+        ],
+        "hi": [
+          "कुसुम"
+        ]
       }
     },
     {
@@ -662,13 +928,25 @@
           "effective_end": "2027-06-30",
           "msp_inr_per_quintal": "5925.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2232109",
-          "pib_release_id": "2232109"
+          "pib_release_id": "2232109",
+          "publication_date": "2026-02-24"
         }
       },
       "aliases": {
-        "te": ["జనుము", "గోగు నార", "జూట్"],
-        "en": ["raw jute", "jute", "patson"],
-        "hi": ["पटसन", "जूट"]
+        "te": [
+          "జనుము",
+          "గోగు నార",
+          "జూట్"
+        ],
+        "en": [
+          "raw jute",
+          "jute",
+          "patson"
+        ],
+        "hi": [
+          "पटसन",
+          "जूट"
+        ]
       }
     },
     {
@@ -685,7 +963,8 @@
           "effective_end": "2026-12-31",
           "msp_inr_per_quintal": "12027.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2347450",
-          "pib_release_id": "2347450"
+          "pib_release_id": "2347450",
+          "publication_date": "2026-12-09"
         },
         "Season 2027": {
           "status": "ANNOUNCED_FUTURE",
@@ -693,13 +972,25 @@
           "effective_end": "2027-12-31",
           "msp_inr_per_quintal": "12428.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2347450",
-          "pib_release_id": "2347450"
+          "pib_release_id": "2347450",
+          "publication_date": "2026-12-09"
         }
       },
       "aliases": {
-        "te": ["ఎండు కొబ్బరి", "కొబ్బరి చిప్పలు", "మిల్లింగ్ కొబ్బరి"],
-        "en": ["copra", "copra milling", "milling copra"],
-        "hi": ["खोपरा", "मिलिंग खोपरा"]
+        "te": [
+          "ఎండు కొబ్బరి",
+          "కొబ్బరి చిప్పలు",
+          "మిల్లింగ్ కొబ్బరి"
+        ],
+        "en": [
+          "copra",
+          "copra milling",
+          "milling copra"
+        ],
+        "hi": [
+          "खोपरा",
+          "मिलिंग खोपरा"
+        ]
       }
     },
     {
@@ -716,7 +1007,8 @@
           "effective_end": "2026-12-31",
           "msp_inr_per_quintal": "12500.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2347450",
-          "pib_release_id": "2347450"
+          "pib_release_id": "2347450",
+          "publication_date": "2026-12-09"
         },
         "Season 2027": {
           "status": "ANNOUNCED_FUTURE",
@@ -724,13 +1016,22 @@
           "effective_end": "2027-12-31",
           "msp_inr_per_quintal": "12917.00",
           "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2347450",
-          "pib_release_id": "2347450"
+          "pib_release_id": "2347450",
+          "publication_date": "2026-12-09"
         }
       },
       "aliases": {
-        "te": ["బాల్ కొబ్బరి", "గుండ్రని కొబ్బరి"],
-        "en": ["copra ball", "ball copra"],
-        "hi": ["बाल खोपरा"]
+        "te": [
+          "బాల్ కొబ్బరి",
+          "గుండ్రని కొబ్బరి"
+        ],
+        "en": [
+          "copra ball",
+          "ball copra"
+        ],
+        "hi": [
+          "बाल खोपरा"
+        ]
       }
     },
     {
@@ -742,9 +1043,22 @@
       "has_msp": false,
       "seasons": {},
       "aliases": {
-        "te": ["మిర్చి", "ఎర్ర మిర్చి", "మిరపకాయలు", "ఎండు మిర్చి"],
-        "en": ["red chili", "chilli", "dry chilli", "mirchi"],
-        "hi": ["लाल मिर्च", "मिर्च"]
+        "te": [
+          "మిర్చి",
+          "ఎర్ర మిర్చి",
+          "మిరపకాయలు",
+          "ఎండు మిర్చి"
+        ],
+        "en": [
+          "red chili",
+          "chilli",
+          "dry chilli",
+          "mirchi"
+        ],
+        "hi": [
+          "लाल मिर्च",
+          "मिर्च"
+        ]
       },
       "notes": "Red Chili is not covered under Government of India Minimum Support Price (MSP). Market prices are determined purely through APMC mandi auctions and open-market trade."
     },
@@ -757,9 +1071,17 @@
       "has_msp": false,
       "seasons": {},
       "aliases": {
-        "te": ["పసుపు", "పసుపు కొమ్ములు"],
-        "en": ["turmeric", "haldi"],
-        "hi": ["हल्दी"]
+        "te": [
+          "పసుపు",
+          "పసుపు కొమ్ములు"
+        ],
+        "en": [
+          "turmeric",
+          "haldi"
+        ],
+        "hi": [
+          "हल्दी"
+        ]
       },
       "notes": "Turmeric is not covered under Government of India Minimum Support Price (MSP). Market prices are determined purely through APMC mandi auctions and open-market trade."
     }

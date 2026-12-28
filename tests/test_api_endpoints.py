@@ -141,7 +141,7 @@ def test_msp_catalogue_endpoint():
     response = client.get("/api/msp/crops")
     assert response.status_code == 200
     data = response.json()
-    assert data["dataset_version"] == "2026.12"
+    assert data["dataset_version"] == "2026.12.1"
     assert data["total_crops"] >= 20
 
     # Season filtered
