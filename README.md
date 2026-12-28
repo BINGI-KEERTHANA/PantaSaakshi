@@ -1,21 +1,67 @@
 # PantaSaakshi (పంటసాక్షి) — AI Crop Payment Witness
 
-**Event:** Google Gemini 4 Sprints Hyderabad  
-**Domain:** AgriTech / Post-Sale Financial Transparency / Multimodal Voice AI  
-**Target Region:** Telangana & Andhra Pradesh (Telugu-First, English-Supported)  
-**Status:** Phase 0 (Project Foundation) Completed & Verified  
+**Event:** Google Gemini 4 Sprints Hyderabad
+**Domain:** AgriTech / Post-Sale Financial Transparency / Multimodal Voice AI
+**Target Region:** Pan-India (Telugu-First Default, Fully Tested in Telugu, English & Hindi, 23 Scheduled Languages Registered)
+**Status:** Phase 6 (Production Readiness, Security Audit and Containerization) Completed & Verified
 
 ---
 
-## 🌾 Overview
+## 🌾 Overview & Problem Statement
 
-**PantaSaakshi (పంటసాక్షి — "Crop Witness")** is a multimodal post-sale payment verification platform designed for Indian smallholder farmers. When selling produce at regulated mandis (APMCs) or to village-level aggregators, transactions frequently involve verbal agreements, handwritten slips (*kacha parchi*), arbitrary deductions (*karda/dhalta/hamali*), and delayed bank transfers.
+### The Real-World Challenge for Indian Smallholder Farmers
+Across India, over 140 million small and marginal farmers bring their produce to regulated APMC mandis, local *rythu bazars*, or village aggregators. During post-sale settlement, farmers routinely face systemic financial leakage due to:
+- **Hidden Weighing Deductions (*Karda* / *Dhalta*):** Arbitrary weight cuts (e.g., deducting 20 kg per 10 quintals for moisture or bag weight without clear justification).
+- **Trader Commission & Unofficial Cuts (*Hamali* / *Palla*):** Loading and handling fees deducted from the farmer's gross payment even when rules require the buyer to bear them.
+- **Minimum Support Price (MSP) Ignorance:** Farmers frequently sell produce below the statutory MSP set by the Government of India simply because they lack real-time access to verified rates for their crop grade.
+- **Delayed & Confusing Cash Settlements:** Hand-scribbled slips (*kacha parchi*), verbal rate agreements in local dialects, and partial bank transfers make it difficult for farmers to verify whether they received the correct payment or suffered an unauthorized shortfall.
 
-PantaSaakshi combines:
-1. **Gemini Multimodal Understanding:** Ingesting Telugu/English voice notes, WhatsApp audio, and handwritten receipt photos.
-2. **Deterministic Python `Decimal` Arithmetic:** Zero floating-point rounding errors (`ROUND_HALF_UP` to ₹0.01).
-3. **Official MSP Benchmarks:** Comparing transaction rates against Government of India Minimum Support Prices.
-4. **Telugu-First Accessibility:** Designed for low-literacy mobile users with large touch targets (≥ 44px) and voice feedback.
+### PantaSaakshi's Solution
+**PantaSaakshi (పంటసాక్షి — "Crop Witness")** serves as an incorruptible, multimodal post-sale payment verification witness built on **Google Gemini 4**. Farmers simply record a voice note in their native tongue or photograph their handwritten receipt. PantaSaakshi parses the transaction, deterministically computes expected payments using **Python `Decimal` arithmetic**, verifies the rate against the **official 2026–27 Government of India MSP dataset**, highlights any shortfall, and speaks the results back in a natural Telugu voice powered by **Gemini 3.8 Flash Lite TTS with Kore voice**.
+
+---
+
+## 🧭 End-to-End Farmer Workflows
+
+1. **🎙️ Multimodal Voice Recording Workflow:**
+   - Tap the large microphone card to record transaction details in natural spoken Telugu, Hindi, or English.
+   - Real-time frequency waveform (`useAudioVisualizer.ts`) powered by the Web Audio API.
+   - Ingests audio through `POST /api/voice/extract` using `gemini-4-hydrogen`.
+   - Transcribes spoken numbers, local crop names (e.g., వరి / *vari*), weights, deductions, and amounts.
+   - Flags missing or ambiguous units and presents an editable verification form.
+
+2. **📸 Handwritten Receipt Photo Workflow:**
+   - Take or upload a photo of the handwritten trader slip (*kacha parchi*).
+   - Ingests images through `POST /api/receipts/extract` using `gemini-4-hydrogen`.
+   - Extracts handwritten numbers, weighbridge tare, and rate notations.
+   - Safeguards against unreadable slips: never guesses or replaces missing values with zero.
+
+3. **📝 Guided 6-Step Manual Wizard:**
+   - Designed for low-literacy farmers with large touch targets ($\ge 44$px) and high-contrast outdoor visibility.
+   - Step 1: Crop Selection with approved photographic cards (Paddy, Maize, Cotton, Groundnut) or complete 34-crop MSP catalog.
+   - Step 2: Gross Weight input with quintal/kg conversion.
+   - Step 3: Weighing Deduction with explicit unit selector pills (`kg`, `quintal`, `bags`).
+   - Step 4: Agreed Price per Quintal, Bag, or Kg.
+   - Step 5: Handling & Loading Charges (*Hamali*).
+   - Step 6: Received Payment.
+
+4. **⚠️ Farmer Confirmation Guardrail:**
+   - Strict architectural rule: calculations are never treated as final until the farmer explicitly confirms the extracted values.
+   - Prevents unverified AI hallucinations or ambiguous acoustic misinterpretations from becoming binding financial numbers.
+
+5. **💰 Deterministic Payment Result & MSP Comparison:**
+   - Net weight calculated as $\text{Gross} - \text{Tare Deduction}$.
+   - Expected Payment calculated as $(\text{Net Weight} \times \text{Agreed Rate}) - \text{Authorized Charges}$.
+   - Shortfall computed as $\text{Expected Payment} - \text{Received Payment}$.
+   - Automatic comparison with the official 2026–27 MSP benchmark (e.g., Paddy Common ₹2,441/qtl vs ₹2,400 agreed rate $\rightarrow$ ₹41/qtl below MSP).
+
+6. **🤖 Floating Conversational Farmer Assistant:**
+   - Approachable smiling paddy-sprout mascot docked across all application pages.
+   - Supports natural typed and spoken questions with bounded temporary multi-turn conversation memory.
+   - Grounded strictly in official MSP data v2026.12.1 and Python Decimal math.
+   - Natural spoken answers generated via dedicated `gemini-3.8-flash-lite-tts` with Kore voice.
+   - Audio controls: cached replay token, pause/stop, and on-demand audio generation.
+
 
 ---
 
@@ -122,24 +168,154 @@ npm run dev
 
 Visit `http://localhost:5173` to view the Telugu-first PantaSaakshi interface.
 
+### 4. Production Container Build & Local Execution
+PantaSaakshi packages React and FastAPI into a single production container using a multi-stage Dockerfile:
+- **Stage 1 (Frontend Builder):** `node:22-alpine` compiles Vite + React into `/app/frontend/dist`.
+- **Stage 2 (Runtime):** `python:3.13-slim` runs FastAPI + Uvicorn under non-root user `appuser` (UID 10001), serving both API endpoints and the static SPA.
+
+```bash
+# Build production image locally
+podman build -t pantasaakshi:latest .
+# or: docker build -t pantasaakshi:latest .
+
+# Run container locally with health checks and Cloud Run PORT contract
+podman run -d --rm -p 8080:8080 -e PORT=8080 -e GEMINI_API_KEY="your-gemini-key" --name pantasaakshi pantasaakshi:latest
+
+# Verify health check
+curl http://localhost:8080/health
+# Response: {"status":"ok","app":"PantaSaakshi","version":"0.2.0","environment":"production",...}
+```
+
 ---
 
-## 📊 Phase 0 Verification Summary
+## ☁️ Google Cloud Run Deployment Guide (Read-Only Verified)
+
+PantaSaakshi is architected specifically for serverless deployment on **Google Cloud Run** using **Secret Manager** to manage upstream Gemini credentials securely without baking keys into container images or environment strings.
+
+### Prerequisite Checklist (Read-Only Audit Findings)
+- **Active GCP Project:** `gen-lang-client-0624377258`
+- **Active Identity:** `keerthanabingi08@gmail.com`
+- **Required GCP APIs:**
+  - `run.googleapis.com` (Cloud Run Admin API)
+  - `artifactregistry.googleapis.com` (Artifact Registry API)
+  - `secretmanager.googleapis.com` (Secret Manager API)
+
+### Deployment Steps (When Authorized)
+
+```bash
+# 1. Enable required Google Cloud services
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
+
+# 2. Store Gemini API key in Google Cloud Secret Manager (Never committed to repo)
+echo -n "YOUR_GEMINI_API_KEY" | gcloud secrets create gemini-api-key \
+    --data-file=- \
+    --replication-policy="automatic"
+
+# 3. Create Artifact Registry Docker repository
+gcloud artifacts repositories create pantasaakshi-repo \
+    --repository-format=docker \
+    --location=asia-south1 \
+    --description="PantaSaakshi production container images"
+
+# 4. Build and push container image using Cloud Build
+gcloud builds submit --tag asia-south1-docker.pkg.dev/gen-lang-client-0624377258/pantasaakshi-repo/pantasaakshi:latest .
+
+# 5. Deploy to Cloud Run with Secret Manager binding and non-root execution
+gcloud run deploy pantasaakshi \
+    --image=asia-south1-docker.pkg.dev/gen-lang-client-0624377258/pantasaakshi-repo/pantasaakshi:latest \
+    --region=asia-south1 \
+    --platform=managed \
+    --port=8080 \
+    --memory=1Gi \
+    --cpu=1 \
+    --min-instances=0 \
+    --max-instances=10 \
+    --allow-unauthenticated \
+    --set-secrets=GEMINI_API_KEY=gemini-api-key:latest \
+    --set-env-vars=APP_ENV=production,PORT=8080
+
+# 6. Verify deployed service health (replace with your Cloud Run service URL)
+# curl https://<SERVICE_NAME>-<HASH>-<REGION>.a.run.app/health
+
+```
+
+
+---
+
+## 🌐 Multilingual Accessibility & Honest Capability Tiers
+
+PantaSaakshi registers all 22 official languages of the Eighth Schedule plus English (23 languages total) in `backend/app/core/languages.py`. Rather than making misleading claims of equal model competence across all dialects, the platform categorizes capabilities into three transparent tiers:
+
+1. **Tier 1 — Fully Tested Core Languages (`te`, `en`, `hi`):**
+   - Complete localized UI dictionaries (`frontend/src/locales/te.ts`, `en.ts`, `hi.ts`).
+   - Rigorously tested end-to-end against numerical spoken number words, receipt handwriting, and conversational Q&A.
+   - Primary speech synthesis powered by natural Gemini TTS (`gemini-3.8-flash-lite-tts` with Kore voice).
+2. **Tier 2 — Regional Planned Fallbacks (`ta`, `kn`, `ml`, `mr`, `bn`, `gu`, `pa`, `or`, `as`):**
+   - Script-based question language detection and bilingual fallback prompts.
+   - Grounded official MSP dataset integration for regional Kharif/Rabi crops.
+3. **Tier 3 — Registered Languages (`sa`, `ur`, `mai`, `sat`, `ks`, `ne`, `sd`, `kok`, `doi`, `mni`, `brx`):**
+   - Standardized ISO-639-1 / 639-3 codes, native scripts, and shared deterministic Decimal calculations.
+
+---
+
+## 🤖 Floating Conversational Farmer Assistant (`FloatingAssistant.tsx`)
+
+- **Smiling Paddy-Sprout Mascot:** Friendly, approachable SVG mascot docked in the bottom-right corner across all application views.
+- **Responsive Layout:** Bottom-right docked panel ($420\times 620$px) on desktop and tablet viewports; seamless full-screen conversation view on mobile viewports ($\le 640$px).
+- **Web Audio API Frequency Waveform:** Real-time audio frequency and amplitude visualization (`useAudioVisualizer.ts`) using `AudioContext` and `AnalyserNode` during voice recording.
+- **Multimodal Gemini 4 Hydrogen Integration:** Supports typed questions and spoken voice notes with multi-turn bounded session continuity.
+- **Grounded Financial Safety:** Answers cite official MSP dataset v2026.12.1 and execute financial arithmetic strictly through Python Decimal math, never mental LLM math.
+- **Natural Gemini TTS Voice Controls:** Spoken Kore voice playback, cached token replay (`POST /api/assistant/audio`), pause/stop, and on-demand generation without re-prompting the model.
+- **Preserved History:** Minimizing or closing the assistant preserves conversation state and session ID in memory until explicit "New Chat" is selected.
+
+---
+
+## 📸 Responsive UI Screenshots (`docs/screenshots/`)
+
+| Screenshot | Description | Viewport |
+| :--- | :--- | :--- |
+| `homepage_1920px.png` | Desktop Full-Width Homepage (95% desktop width) | 1920 × 1080 |
+| `homepage_390px.png` | Mobile Responsive Homepage | 390 × 844 |
+| `assistant_desktop_docked_1920px.png` | Docked Conversational Assistant with Mascot & Suggested Pills | 1920 × 1080 |
+| `assistant_mobile_fullscreen_390px.png` | Mobile Full-Screen Conversational Assistant | 390 × 844 |
+| `assistant_minimized_mascot_1920px.png` | Minimized Floating Paddy Sprout Mascot Button | 1920 × 1080 |
+| `language_selector_tiered_1920px.png` | 3-Tier Multilingual Language Selector Dropdown | 1920 × 1080 |
+| `manual_entry_unit_selector_1920px.png` | Manual Entry with Mandi Price Unit Selector Pills | 1920 × 1080 |
+| `payment_result_verified_1920px.png` | Verified Payment Result (Expected ₹23,320, Shortfall ₹820) | 1920 × 1080 |
+| `msp_comparison_prefilled_1920px.png` | Prefilled MSP Comparison (Paddy Common KMS 2026–27 ₹2,441 vs ₹2,400) | 1920 × 1080 |
+| `voice_workflow_1920px.png` | Spoken Voice Recording & Extraction View | 1920 × 1080 |
+
+---
+
+## 📊 Complete Project Verification Summary (Phases 0–6)
 
 | Component | Target | Status | Verification Evidence |
 | :--- | :--- | :--- | :--- |
-| **Backend Health** | `GET /health` | ✅ Verified | Returns `status: "ok"`, `deterministic_engine: "Python Decimal..."`, masks secrets |
-| **Decimal Engine** | Regression Baseline | ✅ Verified | 10 qtl, 20 kg ded, ₹2400/qtl, ₹200 chg, ₹22500 rec $\rightarrow$ ₹23,320 exp, ₹820 shortfall |
-| **Guardrail: Zeroing** | No Silent Defaults | ✅ Verified | `None` values for deductions or charges raise explicit validation errors |
-| **Guardrail: Confirmation** | Farmer Gate | ✅ Verified | Unconfirmed state flagged as provisional; confirmation status preserved |
-| **Bag Unit Guardrail** | Explicit Bag Weight | ✅ Verified | Bag unit without `kg_per_bag` rejected; never guessed |
-| **Frontend Localization**| Telugu Default | ✅ Verified | Default `te` locale with instant switch to `en`, stored in localStorage |
-| **Frontend Build** | TypeScript & Vite | ✅ Verified | `tsc -b && vite build` completed in 1.29s with 0 errors |
-| **Secret Protection** | Zero Exposed Keys | ✅ Verified | `.env` ignored; `.env.example` sanitized; health endpoint discloses no keys |
+| **Backend Test Suite** | 80 Pytest Tests | ✅ 80/80 Passing | Unit, integration, security, media decoding, MSP audit, and regression suites pass in 1.33s |
+| **Frontend Production Build** | TypeScript & Vite | ✅ Clean Build | `tsc -b && vite build` completed in 2.55s with 0 errors |
+| **Official MSP Dataset** | Version 2026.12.1 | ✅ 100% Audited | All 34 PIB Kharif, Rabi, Jute, and Copra records match official government press releases |
+| **Decimal Regression Math** | Mandatory Baseline | ✅ Verified | 10 qtl gross, 20 kg tare, ₹2,400/qtl, ₹200 charges, ₹22,500 rec $\rightarrow$ ₹23,320.00 exp, ₹820.00 shortfall |
+| **MSP Baseline Regression** | Paddy Common 2026–27 | ✅ Verified | ₹2,441/qtl official benchmark vs ₹2,400 agreed $\rightarrow$ ₹41/qtl below MSP (₹401.80 deficit) |
+| **Floating Assistant** | Gemini 4 Hydrogen | ✅ Verified | Docked desktop, full-screen mobile, Web Audio API waveform, suggested pills, memory session store |
+| **Dedicated Kore TTS** | Natural Voice | ✅ Verified | `gemini-3.8-flash-lite-tts` with Kore voice, cached opaque token replay, no robotic fallback |
+| **Language Registry** | 23 Languages | ✅ 3 Honest Tiers | Tier 1 (Telugu, English, Hindi tested), Tier 2 (9 regional), Tier 3 (11 registered) |
+| **Media Security** | Pillow & Soundfile | ✅ Verified | Decodes actual image dimensions ($200\le w,h\le 4096$), audio durations ($1.0\le d\le 120.0$s), rejects disguised files |
+| **Production Container** | Multi-Stage OCI | ✅ Verified | Cloud Run compatible, non-root user (UID 10001), serves React SPA & FastAPI on `$PORT` |
+
+---
+
+## ⚠️ Honest Limitations & Constraints
+
+- **Gemini API Key Required:** Upstream multimodal extraction (voice audio and handwritten receipts) and natural Kore TTS speech synthesis require a valid Google Gemini API key configured on the backend.
+- **Network Connectivity:** Upstream AI features require internet access to communicate with Google Gemini endpoints (`generativelanguage.googleapis.com`). In offline mode, the manual entry wizard and deterministic Python Decimal calculation engine remain fully functional locally.
+- **Privacy-Preserving Ephemeral Sessions:** PantaSaakshi deliberately does not persist farmer financial records or media files in a central database to protect farmer privacy. Session history is bounded and kept temporarily in memory.
+- **Informational Purpose:** PantaSaakshi is an assistive decision-support tool designed to empower farmers during sales negotiation. It does not issue legally binding arbitration judgments or replace formal APMC dispute resolution mechanisms.
+- **Multilingual Scope:** While 23 languages are registered, full end-to-end UI localization and speech testing are focused on Tier 1 (`te`, `en`, `hi`). Other languages fall back gracefully to bilingual support.
+
 
 ---
 
 ## 📜 License & Disclaimers
 
-PantaSaakshi is built for **Google Gemini 4 Sprints Hyderabad**.  
+PantaSaakshi is built for **Google Gemini 4 Sprints Hyderabad**.
 *Disclaimer:* PantaSaakshi is an informational verification tool designed to assist farmers. It does not provide legal adjudication or binding arbitration certificates.

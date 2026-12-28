@@ -43,6 +43,7 @@ Thumbs.db
 # Temporary runtime uploads / media (in-memory processing rule)
 temp/
 uploads/
+scratch/
 *.jpg
 *.jpeg
 *.png
@@ -53,3 +54,10 @@ uploads/
 *.m4a
 *.webm
 !docs/assets/*
+!docs/screenshots/*
+!frontend/src/assets/*
+
+
+# Benchmark live test results (contain raw audio transcripts)
+data/benchmark/phase*_live_results.json
+data/benchmark/tts_live_benchmark_result.json
