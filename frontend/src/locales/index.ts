@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react';
 import { Language, TranslationDictionary } from '../types/localization';
 import { te } from './te';
 import { en } from './en';
+import { hi } from './hi';
 
-const translations: Record<Language, TranslationDictionary> = {
+const translations: Record<string, TranslationDictionary> = {
   te,
   en,
+  hi,
 };
 
 const STORAGE_KEY = 'pantasaakshi_lang';
@@ -15,7 +17,7 @@ export function useLocalization() {
   const [lang, setLang] = useState<Language>(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      return (stored === 'en' || stored === 'te') ? stored : 'te';
+      return stored || 'te';
     } catch {
       return 'te';
     }
@@ -42,7 +44,7 @@ export function useLocalization() {
     lang,
     setLanguage,
     toggleLanguage,
-    t: translations[lang],
+    t: translations[lang] || te, // Default fallback to Telugu for regional languages
     isTelugu: lang === 'te',
   };
 }

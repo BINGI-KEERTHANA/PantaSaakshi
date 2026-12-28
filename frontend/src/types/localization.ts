@@ -1,4 +1,4 @@
-export type Language = 'te' | 'en';
+export type Language = 'te' | 'en' | 'hi' | string;
 
 export interface TranslationDictionary {
   appName: string;
@@ -15,6 +15,32 @@ export interface TranslationDictionary {
   phaseZeroTitle: string;
   phaseZeroSubtitle: string;
   
+  // Navigation
+  navHome: string;
+  navReceipt: string;
+  navManual: string;
+  navMsp: string;
+
+  // Hero Section (Voice & Audio Hub)
+  heroVoiceTitle: string;
+  heroVoiceSubtitle: string;
+  heroVoiceButton: string;
+  heroVoiceRecordingState: string;
+  heroChooseRecordingTitle: string;
+  heroChooseRecordingSubtitle: string;
+  heroChooseRecordingButton: string;
+
+  // Feature Cards
+  cardReceiptTitle: string;
+  cardReceiptSubtitle: string;
+  cardReceiptAction: string;
+  cardManualTitle: string;
+  cardManualSubtitle: string;
+  cardManualAction: string;
+  cardMspTitle: string;
+  cardMspSubtitle: string;
+  cardMspAction: string;
+
   // Guardrails & Architectural Principles
   principlesTitle: string;
   principle1Title: string;
@@ -52,4 +78,8 @@ export interface TranslationDictionary {
   uploadAudio: string;
   manualEntry: string;
   readyForPhase1: string;
+
+  // Footer
+  footerRights: string;
+  footerNote: string;
 }

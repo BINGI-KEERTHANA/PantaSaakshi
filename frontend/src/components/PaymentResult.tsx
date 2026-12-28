@@ -1,0 +1,409 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { 
+  CheckCircle2, 
+  AlertCircle, 
+  Volume2, 
+  VolumeX, 
+  RotateCcw, 
+  ChevronDown, 
+  ChevronUp, 
+  Home, 
+  PlusCircle, 
+  Scale, 
+  ShieldCheck,
+  FileText,
+  Loader2
+} from 'lucide-react';
+import { TranslationDictionary } from '../types/localization';
+import { CalculationResponse, CalculationRequest } from '../types/api';
+import { api } from '../services/api';
+
+interface PaymentResultProps {
+  t: TranslationDictionary;
+  uiLanguage?: string;
+  result: CalculationResponse;
+  verifiedFields: CalculationRequest;
+  onBackToHome: () => void;
+  onNewTransaction: () => void;
+  onCompareMsp?: (cropName: string, netWeightQuintals: string | number, agreedRate: string | number) => void;
+}
+
+export const PaymentResult: React.FC<PaymentResultProps> = ({
+  t: _t,
+  uiLanguage = 'te',
+  result,
+  verifiedFields: _verifiedFields,
+  onBackToHome,
+  onNewTransaction,
+  onCompareMsp,
+}) => {
+  const [showBreakdown, setShowBreakdown] = useState<boolean>(false);
+  const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
+  const [isLoadingAudio, setIsLoadingAudio] = useState<boolean>(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
+
+  const audioElementRef = useRef<HTMLAudioElement | null>(null);
+  const audioBlobUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (audioBlobUrlRef.current) {
+        URL.revokeObjectURL(audioBlobUrlRef.current);
+      }
+    };
+  }, []);
+
+  const verdictText = uiLanguage === 'te' ? result.verdict_telugu : result.verdict_english;
+
+  // Audio Playback / Natural Voice generation
+  const handlePlayAudio = async () => {
+    setAudioError(null);
+
+    // If currently playing, stop
+    if (isPlayingAudio) {
+      if (audioElementRef.current) {
+        audioElementRef.current.pause();
+        audioElementRef.current.currentTime = 0;
+      }
+      setIsPlayingAudio(false);
+      return;
+    }
+
+    // If we already have synthesized audio element ready, replay it
+    if (audioBlobUrlRef.current && audioElementRef.current) {
+      try {
+        audioElementRef.current.currentTime = 0;
+        await audioElementRef.current.play();
+        setIsPlayingAudio(true);
+        return;
+      } catch (err) {
+        console.warn('Replay failed, regenerating:', err);
+      }
+    }
+
+    // Call backend text-to-speech audio request
+    setIsLoadingAudio(true);
+    try {
+      const assistantResp = await api.requestSpeechForText(verdictText, uiLanguage);
+      setIsLoadingAudio(false);
+
+      if (assistantResp.audio_base64 && assistantResp.audio_mime_type) {
+        const byteCharacters = atob(assistantResp.audio_base64);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        const blob = new Blob([byteArray], { type: assistantResp.audio_mime_type });
+        
+        if (audioBlobUrlRef.current) {
+          URL.revokeObjectURL(audioBlobUrlRef.current);
+        }
+        const url = URL.createObjectURL(blob);
+        audioBlobUrlRef.current = url;
+
+        if (audioElementRef.current) {
+          audioElementRef.current.src = url;
+          await audioElementRef.current.play();
+          setIsPlayingAudio(true);
+        }
+      } else {
+        setAudioError(uiLanguage === 'te' ? 'ఆడియో అందుబాటులో లేదు (Audio unavailable).' : 'Audio unavailable.');
+      }
+    } catch (err: any) {
+      setIsLoadingAudio(false);
+      console.warn('Backend audio error:', err);
+      setAudioError(
+        uiLanguage === 'te' 
+          ? 'ఆడియో అందుబాటులో లేదు (Audio unavailable). దయచేసి మళ్ళీ ప్రయత్నించండి.' 
+          : 'Audio unavailable. Please retry.'
+      );
+    }
+  };
+
+  const handleStopAudio = () => {
+    if (audioElementRef.current) {
+      audioElementRef.current.pause();
+      audioElementRef.current.currentTime = 0;
+    }
+    setIsPlayingAudio(false);
+  };
+
+  // Difference card formatting
+  const diffNumber = result.payment_difference_inr !== null && result.payment_difference_inr !== undefined
+    ? Math.abs(Number(result.payment_difference_inr))
+    : null;
+
+  return (
+    <div className="bg-white border-2 border-parrot rounded-3xl p-6 sm:p-8 shadow-farmer space-y-8 max-w-4xl mx-auto">
+      {/* Title & Status */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b-2 border-parrot/20 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 bg-action-light border-2 border-parrot rounded-2xl flex items-center justify-center text-action">
+            <ShieldCheck className="w-7 h-7" />
+          </div>
+          <div>
+            <h2 className="text-xl sm:text-2xl font-black text-contrast">
+              {uiLanguage === 'te' ? 'తుది చెల్లింపు లెక్కింపు ఫలితం' : 'Final Payment Verification Result'}
+            </h2>
+            <p className="text-xs sm:text-sm text-contrast-muted font-medium">
+              {result.crop_name} • పైథాన్ డెసిమల్ (ROUND_HALF_UP) సరిచూసిన లెక్క
+            </p>
+          </div>
+        </div>
+
+        <span className="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-black bg-action-light text-action border-2 border-parrot">
+          రైతు నిర్ధారించారు (Verified)
+        </span>
+      </div>
+
+      {/* Main 3 Financial Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        
+        {/* 1. Expected Payment */}
+        <div className="p-5 rounded-2xl bg-action-light border-2 border-parrot shadow-sm flex flex-col justify-between">
+          <span className="text-xs sm:text-sm font-bold text-contrast-muted">
+            {uiLanguage === 'te' ? 'రావలసిన మొత్తం (Expected)' : 'Expected Payment'}
+          </span>
+          <div className="text-2xl sm:text-3xl font-black text-action mt-2">
+            ₹{Number(result.expected_payment_inr).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <span className="text-xs font-semibold text-contrast-subtle mt-1">
+            నికర బరువు: {Number(result.net_weight_quintals).toFixed(2)} క్వింటాళ్లు
+          </span>
+        </div>
+
+        {/* 2. Received Payment */}
+        <div className="p-5 rounded-2xl bg-cream-surface border-2 border-parrot/60 shadow-sm flex flex-col justify-between">
+          <span className="text-xs sm:text-sm font-bold text-contrast-muted">
+            {uiLanguage === 'te' ? 'అందిన మొత్తం (Received)' : 'Received Payment'}
+          </span>
+          <div className="text-2xl sm:text-3xl font-black text-contrast mt-2">
+            {result.received_payment_inr !== null && result.received_payment_inr !== undefined
+              ? `₹${Number(result.received_payment_inr).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+              : '—'}
+          </div>
+          <span className="text-xs font-semibold text-contrast-subtle mt-1">
+            {result.received_payment_inr !== null ? 'వ్యాపారి చెల్లించినది' : 'నమోదు చేయలేదు'}
+          </span>
+        </div>
+
+        {/* 3. Difference / Shortfall Card */}
+        <div className={`p-5 rounded-2xl border-2 shadow-sm flex flex-col justify-between ${
+          result.is_shortfall
+            ? 'bg-red-50 border-red-300 text-red-900'
+            : result.is_surplus
+            ? 'bg-green-50 border-green-300 text-green-900'
+            : 'bg-emerald-50 border-emerald-300 text-emerald-900'
+        }`}>
+          <span className="text-xs sm:text-sm font-bold">
+            {result.is_shortfall
+              ? (uiLanguage === 'te' ? 'రైతుకు రావాల్సిన బకాయి (Shortfall)' : 'Payment Shortfall')
+              : result.is_surplus
+              ? (uiLanguage === 'te' ? 'అదనంగా అందినది (Surplus)' : 'Payment Surplus')
+              : (uiLanguage === 'te' ? 'ఖచ్చితమైన సరిపోలిక (Exact Match)' : 'Exact Match')}
+          </span>
+          <div className={`text-2xl sm:text-3xl font-black mt-2 ${
+            result.is_shortfall ? 'text-red-700' : 'text-action'
+          }`}>
+            {diffNumber !== null ? `₹${diffNumber.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '₹0.00'}
+          </div>
+          <span className="text-xs font-semibold mt-1">
+            {result.is_shortfall
+              ? (uiLanguage === 'te' ? 'తక్కువ చెల్లించబడింది' : 'Due to farmer')
+              : (uiLanguage === 'te' ? 'పైసా పైసా సరిపోయింది' : 'Fully settled')}
+          </span>
+        </div>
+
+      </div>
+
+      {/* Localized Plain Language Verdict Banner */}
+      <div className={`p-5 rounded-2xl border-2 flex items-start gap-3.5 ${
+        result.is_shortfall 
+          ? 'bg-red-50 border-red-300 text-red-900' 
+          : 'bg-action-light border-parrot text-contrast'
+      }`}>
+        {result.is_shortfall ? (
+          <AlertCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5" />
+        ) : (
+          <CheckCircle2 className="w-6 h-6 text-action flex-shrink-0 mt-0.5" />
+        )}
+        <div className="space-y-1">
+          <h4 className="text-base sm:text-lg font-black leading-snug">
+            {verdictText}
+          </h4>
+          <p className="text-xs sm:text-sm font-medium opacity-90">
+            {uiLanguage === 'te' ? result.verdict_english : result.verdict_telugu}
+          </p>
+        </div>
+      </div>
+
+      {/* Natural Voice Audio Playback Controls */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-cream-surface border-2 border-parrot/60 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-action-light border border-parrot flex items-center justify-center text-action">
+            <Volume2 className="w-5 h-5" />
+          </div>
+          <div>
+            <span className="text-sm font-black text-contrast block">
+              {uiLanguage === 'te' ? 'ఫలితాన్ని వాయిస్‌లో వినండి' : 'Listen to Verdict in Voice'}
+            </span>
+            <span className="text-xs text-contrast-muted">
+              {uiLanguage === 'te' ? 'సహజమైన తెలుగు స్వరం (Kore TTS)' : 'Natural voice synthesis'}
+            </span>
+          </div>
+        </div>
+
+        <audio ref={audioElementRef} onEnded={() => setIsPlayingAudio(false)} className="hidden" />
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handlePlayAudio}
+            disabled={isLoadingAudio}
+            className="touch-target px-4 py-2.5 rounded-xl bg-action hover:bg-action-hover text-white font-black text-xs sm:text-sm flex items-center gap-2 shadow-sm border border-parrot disabled:opacity-50"
+          >
+            {isLoadingAudio ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin text-parrot" />
+                <span>{uiLanguage === 'te' ? 'సిద్ధం చేస్తోంది...' : 'Loading audio...'}</span>
+              </>
+            ) : isPlayingAudio ? (
+              <>
+                <VolumeX className="w-4 h-4 text-parrot" />
+                <span>{uiLanguage === 'te' ? 'ఆపండి (Stop)' : 'Stop Audio'}</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="w-4 h-4 text-parrot" />
+                <span>{uiLanguage === 'te' ? 'వినండి (Listen)' : 'Listen'}</span>
+              </>
+            )}
+          </button>
+
+          {isPlayingAudio && (
+            <button
+              onClick={handleStopAudio}
+              className="touch-target px-3 py-2.5 rounded-xl bg-white hover:bg-gray-100 text-contrast font-bold text-xs border border-gray-300"
+            >
+              {uiLanguage === 'te' ? 'ఆపండి' : 'Stop'}
+            </button>
+          )}
+
+          <button
+            onClick={handlePlayAudio}
+            className="touch-target px-3 py-2.5 rounded-xl bg-white hover:bg-action-light text-contrast font-bold text-xs border border-parrot/60 flex items-center gap-1.5"
+            title="Replay Audio"
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-action" />
+            <span>{uiLanguage === 'te' ? 'మరలా వినండి (Replay)' : 'Replay'}</span>
+          </button>
+        </div>
+      </div>
+
+      {audioError && (
+        <div className="flex items-center justify-center gap-2 p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-800 text-xs font-bold">
+          <span>{audioError}</span>
+          <button
+            onClick={handlePlayAudio}
+            className="underline text-action font-black hover:text-action-hover ml-2"
+          >
+            {uiLanguage === 'te' ? 'మళ్ళీ ప్రయత్నించండి (Retry)' : 'Retry'}
+          </button>
+        </div>
+      )}
+
+      {/* Collapsible Transparent Mathematical Breakdown */}
+      <div className="border-2 border-parrot/60 rounded-2xl overflow-hidden">
+        <button
+          onClick={() => setShowBreakdown(!showBreakdown)}
+          className="w-full p-4 bg-cream-surface hover:bg-action-light flex items-center justify-between text-left transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            <FileText className="w-5 h-5 text-action" />
+            <span className="font-black text-sm sm:text-base text-contrast">
+              {uiLanguage === 'te' ? 'వివరణాత్మక లెక్కల వివరాలు (Calculation Breakdown)' : 'Transparent Calculation Breakdown'}
+            </span>
+          </div>
+          {showBreakdown ? (
+            <ChevronUp className="w-5 h-5 text-action" />
+          ) : (
+            <ChevronDown className="w-5 h-5 text-action" />
+          )}
+        </button>
+
+        {showBreakdown && result.steps && (
+          <div className="p-5 bg-white space-y-3 border-t border-parrot/30 text-xs sm:text-sm font-medium text-contrast">
+            <div className="p-2.5 rounded-xl bg-cream-surface flex justify-between items-center">
+              <span className="font-bold">1. మొత్తం బరువు (Gross Weight):</span>
+              <span className="font-mono font-black">{result.steps.step_1_gross_weight}</span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-cream-surface flex justify-between items-center">
+              <span className="font-bold">2. తూకం కోత / తరుగు (Deduction):</span>
+              <span className="font-mono font-black text-red-700">− {result.steps.step_2_weight_deduction}</span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-action-light flex justify-between items-center border border-parrot">
+              <span className="font-black text-action">3. నికర బరువు (Net Weight):</span>
+              <span className="font-mono font-black text-action">{result.steps.step_3_net_weight}</span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-cream-surface flex justify-between items-center">
+              <span className="font-bold">4. క్వింటాలు ధర (Agreed Rate):</span>
+              <span className="font-mono font-black">{result.steps.step_4_agreed_rate}</span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-cream-surface flex justify-between items-center">
+              <span className="font-bold">5. స్థూల రావలసిన మొత్తం (Gross Payable):</span>
+              <span className="font-mono font-black">{result.steps.step_5_gross_payable}</span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-cream-surface flex justify-between items-center">
+              <span className="font-bold">6. హమాలీ చార్జీలు (Additional Charges):</span>
+              <span className="font-mono font-black text-red-700">− {result.steps.step_6_additional_charges}</span>
+            </div>
+            <div className="p-3 rounded-xl bg-action-light flex justify-between items-center border-2 border-parrot">
+              <span className="font-black text-base text-action">7. నికర రావలసిన మొత్తం (Net Expected):</span>
+              <span className="font-mono font-black text-base text-action">{result.steps.step_7_net_expected_payment}</span>
+            </div>
+            {result.steps.step_8_payment_reconciliation && (
+              <div className="p-2.5 rounded-xl bg-cream-surface flex justify-between items-center text-contrast-muted">
+                <span className="font-bold">8. లెక్కల సరిపోలిక (Reconciliation):</span>
+                <span className="font-mono font-bold">{result.steps.step_8_payment_reconciliation}</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Statutory Disclaimer */}
+      <p className="text-xs text-contrast-subtle text-center italic bg-cream-surface p-3 rounded-xl border border-parrot/20">
+        {result.disclaimer}
+      </p>
+
+      {/* Action Navigation Buttons */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t-2 border-parrot/20">
+        <button
+          onClick={onBackToHome}
+          className="touch-target w-full sm:w-auto px-5 py-3.5 rounded-2xl border-2 border-parrot bg-white hover:bg-action-light text-contrast font-black text-sm sm:text-base flex items-center justify-center gap-2"
+        >
+          <Home className="w-5 h-5 text-action" />
+          <span>{uiLanguage === 'te' ? 'హోమ్‌కు వెళ్ళండి (Home)' : 'Back to Home'}</span>
+        </button>
+
+        {onCompareMsp && (
+          <button
+            onClick={() => onCompareMsp(result.crop_name, result.net_weight_quintals, result.agreed_rate_per_quintal)}
+            className="touch-target w-full sm:w-auto px-5 py-3.5 rounded-2xl border-2 border-parrot bg-action-light hover:bg-parrot/30 text-contrast font-black text-sm sm:text-base flex items-center justify-center gap-2"
+          >
+            <Scale className="w-5 h-5 text-action" />
+            <span>{uiLanguage === 'te' ? 'MSP ధరతో పోల్చండి' : 'Compare with MSP'}</span>
+          </button>
+        )}
+
+        <button
+          onClick={onNewTransaction}
+          className="touch-target w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-action hover:bg-action-hover text-white font-black text-base flex items-center justify-center gap-2 border-2 border-parrot shadow-md transition-all active:scale-95"
+        >
+          <PlusCircle className="w-5 h-5 text-parrot" />
+          <span>{uiLanguage === 'te' ? 'కొత్త లావాదేవీ (New Transaction)' : 'New Transaction'}</span>
+        </button>
+      </div>
+    </div>
+  );
+};
