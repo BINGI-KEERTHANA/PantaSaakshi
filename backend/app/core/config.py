@@ -1,5 +1,5 @@
 from typing import List, Optional
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -44,6 +44,24 @@ class Settings(BaseSettings):
 
     # Secret Key (Backend-Only, Never exposed to client)
     GEMINI_API_KEY: Optional[SecretStr] = None
+
+    @field_validator("GEMINI_TTS_MODEL")
+    @classmethod
+    def sanitize_tts_model(cls, v: str) -> str:
+        """
+        Guards against unintended legacy text-model substitutions (e.g. gemini-2.5-flash-lite).
+        Ensures dedicated TTS model is used.
+        """
+        if not v or "gemini-2.5" in v or v in ("gemini-2.5-flash-lite", "gemini-2.5-flash"):
+            return "gemini-3.8-flash-lite-tts"
+        return v
+
+    @field_validator("GEMINI_MODEL")
+    @classmethod
+    def sanitize_primary_model(cls, v: str) -> str:
+        if not v or "gemini-2.5" in v:
+            return "gemini-4-hydrogen"
+        return v
 
     # Media & Upload Validation
     MAX_UPLOAD_SIZE_MB: int = 10
