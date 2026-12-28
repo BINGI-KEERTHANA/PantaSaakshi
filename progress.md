@@ -1,8 +1,8 @@
 # PantaSaakshi (పంటసాక్షి) — Engineering Implementation Progress
 
 **Hackathon:** Google Gemini 4 Sprints Hyderabad  
-**Last Updated:** December 28, 2026, 12:28 PM IST  
-**Current Phase:** Phase 0 (Project Foundation) — Completed & Verified  
+**Last Updated:** December 28, 2026, 12:45 PM IST  
+**Current Phase:** Phase 1 (Multilingual Evaluation & Integration Benchmarking) — Mocked Complete, Awaiting Live Approval ⏸️  
 
 ---
 
@@ -11,58 +11,55 @@
 | Phase | Description | Status | Target Completion |
 | :--- | :--- | :--- | :--- |
 | **Phase 0** | Workspace Setup, Account Verification & Scaffold | **COMPLETED** ✅ | Dec 28, 2:00 PM |
-| **Phase 1** | Gemini Model Evaluation & TTS (`Kore`) Verification | Pending Approval ⏸️ | Dec 28, 5:00 PM |
+| **Phase 1** | Multilingual Benchmarking, Gemini Model Selection & TTS Verification | **MOCKED READY / AWAITING LIVE APPROVAL** ⏸️ | Dec 28, 5:00 PM |
 | **Phase 2** | Deterministic Financial Engine & Official MSP Dataset | Pending ⏸️ | Dec 28, 8:00 PM |
 | **Phase 3** | FastAPI Backend, Multimodal Extraction & Security | Pending ⏸️ | Dec 29, 1:00 AM |
-| **Phase 4** | Conversational Chatbot & Reliable Audio Pipeline | Pending ⏸️ | Dec 29, 5:00 AM |
-| **Phase 5** | Telugu-First Responsive React Frontend & HITL UX | Pending ⏸️ | Dec 29, 1:00 PM |
+| **Phase 4** | Multilingual Conversational Chatbot & Reliable Audio Pipeline | Pending ⏸️ | Dec 29, 5:00 AM |
+| **Phase 5** | Mobile-First Multilingual React Frontend & HITL UX | Pending ⏸️ | Dec 29, 1:00 PM |
 | **Phase 6** | Docker, Cloud Run, Secret Manager & Live Deployment | Pending ⏸️ | Dec 29, 6:00 PM |
 | **Phase 7** | Controlled Load Testing, Final Polish & Submission | Pending ⏸️ | Dec 29, 10:00 PM |
 
 ---
 
-## 🔍 Phase 0 Implementation Checklist
+## 🔍 Phase 1 Implementation Progress
 
-### Repository & Scaffolding
-- [x] Initialized fresh git repository without copying previous practice prototypes.
-- [x] Configured `.gitignore` blocking `.env`, `.venv`, `node_modules`, temp media, and secrets.
-- [x] Configured `.dockerignore` for clean production container builds.
-- [x] Created sanitized `.env.example` documenting backend environment configuration.
-- [x] Created modular directory layout: `backend/`, `frontend/`, `data/`, `tests/`, `docs/`.
+### 1. Refined Guardrails (Phase 0 Corrections)
+- [x] **Strict Farmer Confirmation Gate:** Updated `CalculationRequest` and `calculate_payment` to strictly prevent final payment calculations if `confirmed_by_farmer` is `False`.
+- [x] **Intermediate Decimal Precision:** Preserved full `Decimal` precision throughout all intermediate conversions (`raw_net_kg`, `raw_gross_amount`, `raw_charges`), applying `ROUND_HALF_UP` quantization (`0.01` INR) strictly at final monetary outputs.
+- [x] **Single Shared Calculation Engine:** Verified deterministic calculation across all crop name languages (Telugu, Hindi, Tamil, Kannada, English) using Python `Decimal`.
 
-### Backend Architecture (FastAPI + Pydantic + Decimal)
-- [x] Configured `backend/app/core/config.py` using `pydantic-settings` with secret masking.
-- [x] Implemented `GET /health` and `GET /api/health` returning deterministic engine status and masking API keys.
-- [x] Configured CORS middleware for local Vite and production origins.
-- [x] Designed `backend/app/schemas/financial.py` using Python `Decimal` for all weights and currency.
-- [x] Implemented `backend/app/services/calculator.py` with `ROUND_HALF_UP` quantization (`0.01` INR).
-- [x] Implemented **No Silent Zero Replacement** guardrail: missing deductions/charges raise explicit errors.
-- [x] Implemented **Farmer Confirmation Gate**: calculations require explicit confirmation or are flagged provisional.
-- [x] Implemented **Bag Unit Guardrail**: bags require explicit `kg_per_bag` and are never silently assumed.
-- [x] Unit normalization: converts `kg`, `quintal`, `metric_ton`, and `bag` to canonical kilograms and quintals.
+### 2. Scalable Multilingual Architecture (22 Scheduled Languages + English)
+- [x] **Centralized Language Registry:** Implemented in `backend/app/core/languages.py` and `frontend/src/locales/registry.ts`:
+  - Covers all 22 Eighth Schedule languages + English (23 total).
+  - Categorized into **Tier 1 Initial Release (12 Priority Languages):** Telugu (Default), English, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Odia, Assamese.
+  - Categorized into **Tier 2 Planned Expansion (11 Languages):** Sanskrit, Urdu, Maithili, Santali, Kashmiri, Nepali, Sindhi, Konkani, Dogri, Manipuri, Bodo.
+  - Explicitly documents native names, UI support, voice input support, TTS support, and graceful fallbacks for Tier 2 languages (never claiming unverified support).
+- [x] **Automatic Question-Language Detection:** Implemented in `backend/app/services/language_detector.py`:
+  - Unicode Indic script detection for all major regional writing systems (Telugu, Devanagari, Tamil, Kannada, Malayalam, Gujarati, Gurmukhi, Bengali/Assamese, Odia, Perso-Arabic).
+  - Disambiguation logic between Hindi and Marathi in Devanagari script.
+  - Transliterated / Romanized code-mixed farmer speech analysis (Telugish, Hinglish, Tanglish, etc.).
+  - Default fallback safely anchored to Telugu (`te`).
+- [x] **Exposed API Endpoint:** Added `GET /api/languages` with `priority_only` filter parameter.
 
-### Frontend Architecture (React + TypeScript + Vite + Tailwind CSS)
-- [x] Scaffolding: React 18, TypeScript, Vite, Tailwind CSS, Lucide icons.
-- [x] Mobile-first, responsive, outdoor-readable layout (≥ 44px touch targets).
-- [x] Custom agricultural color palette in `tailwind.config.js` (`agri`, `harvest`).
-- [x] Telugu-first localization system with instant toggle to English (`src/locales/`).
-- [x] Created `Header.tsx` with Telugu default, language switch button, and hackathon badge.
-- [x] Created `FarmerNotice.tsx` showcasing interactive farmer confirmation state preservation.
-- [x] Created `HealthCard.tsx` connecting to backend `/health` endpoint.
-- [x] Created `PhaseZeroOverview.tsx` displaying the 4 core guardrails and regression baseline.
-- [x] Built and verified production bundle via `tsc -b && vite build`.
+### 3. Candidate Models Evaluation & Comparative Specification
+- [x] Evaluated candidate models across extraction accuracy, structured output reliability, latency profile, and token efficiency in `docs/model-benchmark.md`:
+  - **Gemini Helium (`gemini-helium` / `gemini-2.5-flash-lite`):** High-throughput, token-efficient routing & lightweight chat.
+  - **Gemini 4 Hydrogen (`gemini-4-hydrogen` / `gemini-2.5-flash`):** Primary workhorse for multimodal receipt OCR and multilingual audio extraction.
+  - **Gemini 4 Neon (`gemini-4-neon` / `gemini-2.5-pro`):** Deep reasoning fallback for low-confidence, torn, or heavily stained receipts.
+  - **Gemini 3.8 Flash-Lite TTS (`gemini-3.8-flash-lite`, voice `Kore`):** Calibrated for calm, friendly Indic audio synthesis.
+- [x] Configured backend identifiers in `backend/app/core/config.py`.
+- [x] Kept all API keys backend-only in `.env` with strict 600 permissions.
 
-### Quality & Verification
-- [x] `pytest tests/ -v`: 9 of 9 tests passing (100% pass rate).
-- [x] Mandatory regression test: 10 quintals gross, 20 kg deduction, ₹2,400/qtl, ₹200 charges, ₹22,500 received $\rightarrow$ Net 9.80 quintals, Expected ₹23,320.00, Shortfall ₹820.00.
-- [x] Zero floating-point arithmetic verified (`0.1 + 0.2` rounding test passes).
-- [x] Frontend TypeScript type check and build passed with 0 errors.
-
----
-
-## 🔒 Secret & Account Compliance Checklist
-- [x] No hardcoded secrets or API keys in code or git history.
-- [x] Tier 3 frictionless hackathon account boundary preserved (no personal billing changes).
-- [x] No live Gemini API calls executed in Phase 0.
-- [x] No cloud resources or deployments created yet.
-- [x] No Git push executed.
+### 4. Benchmarking Suite (`docs/model-benchmark.md`)
+- [x] Designed 8 focused test cases in `backend/app/services/benchmark_suite.py`:
+  - TC-01: Telugu numerical accuracy (10 vs 100).
+  - TC-02: Telugu numerical accuracy (100 vs 1000 & hamali).
+  - TC-03: Mixed weight units (bags, explicit unit weight, tare).
+  - TC-04: Missing financial info (ensuring zero is never guessed).
+  - TC-05: Unclear/smudged handwritten slip values (low confidence flag).
+  - TC-06: Telugu conversational farmer assistance (₹820 shortfall, objective tone).
+  - TC-07: Friendly Telugu audio generation (Kore voice config).
+  - TC-08: Multilingual extraction (Hindi Mandi slip).
+- [x] Executed mocked suite (`tests/test_benchmark_suite.py`): 100% pass rate.
+- [x] Formulated live benchmark plan with exactly **8 to 9 total API calls** (< 2,500 tokens).
+- [x] **PAUSED** before executing live API calls, awaiting user approval.

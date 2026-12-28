@@ -35,7 +35,7 @@ class CalculationRequest(BaseModel):
     All financial and weight amounts use Python Decimal.
     Strictly enforces:
     1. Zero silent replacement: If values are uncertain or missing, explicit error is raised.
-    2. Farmer confirmation gate: Calculations require explicit confirmation.
+    2. Farmer confirmation gate: Final payment verification is strictly prevented without explicit farmer confirmation.
     """
     crop_name: str = Field(..., min_length=1, description="Crop name in Telugu or English")
     
@@ -43,23 +43,23 @@ class CalculationRequest(BaseModel):
     gross_weight: Decimal = Field(..., gt=Decimal("0"), description="Gross weight of produce")
     gross_weight_unit: WeightUnit = Field(WeightUnit.QUINTAL, description="Unit for gross weight")
     
-    # Bag unit validation: MUST provide kg_per_bag if unit is bag
+    # Bag unit validation: MANDATORY if gross_weight_unit is 'bag'
     kg_per_bag: Optional[Decimal] = Field(
         None, 
         description="Weight in kg per bag. MANDATORY if gross_weight_unit is 'bag'. Never assumed!"
     )
     
     # Weight Deduction (tare, moisture, dirt, etc.)
-    # None is NOT allowed to silently become 0. If there are no deductions, it must be explicitly Decimal("0").
+    # Must be explicitly provided (e.g. Decimal("0")); never silently defaulted from None.
     weight_deduction: Optional[Decimal] = Field(
         None, 
         ge=Decimal("0"), 
-        description="Weight deduction. Must be explicitly provided (e.g. 0); never silently defaulted from None."
+        description="Weight deduction. Must be explicitly provided; never silently defaulted from None."
     )
     weight_deduction_unit: WeightUnit = Field(WeightUnit.KG, description="Unit for weight deduction")
     
     # Agreed Rate / Unit Price
-    agreed_rate: Decimal = Field(..., gt=Decimal("0"), description="Agreed price per unit (usually INR per quintal)")
+    agreed_rate: Decimal = Field(..., gt=Decimal("0"), description="Agreed price per unit (INR per quintal)")
     rate_unit: WeightUnit = Field(WeightUnit.QUINTAL, description="Unit for rate (default: quintal)")
     
     # Additional Charges (labor, hamali, weighing, transport)
@@ -77,15 +77,22 @@ class CalculationRequest(BaseModel):
         description="Payment actually received or credited in bank"
     )
 
-    # Farmer Confirmation Gate
+    # Farmer Confirmation Gate: Non-negotiable requirement
     confirmed_by_farmer: bool = Field(
         False, 
-        description="Explicit farmer confirmation flag. Authoritative verification requires True."
+        description="Explicit farmer confirmation flag. Final verification strictly requires True."
     )
 
     @model_validator(mode="after")
     def validate_guardrails(self):
-        # Guardrail 1: If unit is 'bag', kg_per_bag MUST be explicitly provided and > 0
+        # Guardrail 1: Explicit Farmer Confirmation is mandatory for final calculation
+        if not self.confirmed_by_farmer:
+            raise ValueError(
+                "రైతు ఆమోదం లేకుండా తుది చెల్లింపు లెక్కలు మరియు ధృవీకరణ చేయబడదు. "
+                "Final payment verification is strictly prevented without explicit farmer confirmation."
+            )
+
+        # Guardrail 2: If unit is 'bag', kg_per_bag MUST be explicitly provided and > 0
         if self.gross_weight_unit == WeightUnit.BAG:
             if self.kg_per_bag is None or self.kg_per_bag <= Decimal("0"):
                 raise ValueError(
@@ -93,7 +100,7 @@ class CalculationRequest(BaseModel):
                     "Bag weight in kg is mandatory when unit is 'bag' and can never be assumed."
                 )
 
-        # Guardrail 2: Missing or uncertain values must never be silently zeroed out
+        # Guardrail 3: Missing or uncertain values must never be silently zeroed out
         missing_fields: List[str] = []
         if self.weight_deduction is None:
             missing_fields.append("weight_deduction (తూకం కోత)")
@@ -113,11 +120,12 @@ class CalculationRequest(BaseModel):
 class CalculationResponse(BaseModel):
     """
     Deterministic calculation result produced by Python Decimal.
+    Intermediate precision is strictly preserved; only final outputs are rounded.
     """
     crop_name: str
-    confirmed_by_farmer: bool
+    confirmed_by_farmer: bool = True
     
-    # Weights normalized to quintals and kilograms
+    # Weights normalized to quintals and kilograms (rounded only at final output)
     gross_weight_quintals: Decimal
     gross_weight_kg: Decimal
     weight_deduction_quintals: Decimal
@@ -125,7 +133,7 @@ class CalculationResponse(BaseModel):
     net_weight_quintals: Decimal
     net_weight_kg: Decimal
     
-    # Monetary breakdown
+    # Monetary breakdown (rounded only at final output)
     agreed_rate_per_quintal: Decimal
     gross_amount_inr: Decimal
     additional_charges_inr: Decimal

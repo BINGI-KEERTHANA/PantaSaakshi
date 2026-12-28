@@ -7,7 +7,8 @@ from backend.app.schemas.financial import (
 )
 from backend.app.services.calculator import (
     calculate_payment,
-    normalize_to_kg_and_quintals,
+    normalize_to_kg_and_quintals_raw,
+    quantize_currency,
 )
 
 
@@ -166,35 +167,72 @@ def test_bag_unit_requires_explicit_kg_per_bag():
     assert res.expected_payment_inr == Decimal("39900.00")  # (20 * 2000) - 100
 
 
-def test_farmer_confirmation_preservation():
+def test_farmer_confirmation_strictly_required():
     """
-    Verify that unconfirmed calculations explicitly mark their status as provisional.
+    CRITICAL PHASE 1 REFINED GUARDRAIL:
+    Prevent final payment verification without explicit farmer confirmation.
+    Attempting calculation with confirmed_by_farmer=False MUST raise a ValidationError.
     """
-    req_unconfirmed = CalculationRequest(
-        crop_name="వరి (Paddy)",
-        gross_weight=Decimal("10.00"),
-        gross_weight_unit=WeightUnit.QUINTAL,
-        weight_deduction=Decimal("20.00"),
+    with pytest.raises(ValidationError) as exc_info:
+        CalculationRequest(
+            crop_name="వరి (Paddy)",
+            gross_weight=Decimal("10.00"),
+            gross_weight_unit=WeightUnit.QUINTAL,
+            weight_deduction=Decimal("20.00"),
+            weight_deduction_unit=WeightUnit.KG,
+            agreed_rate=Decimal("2400.00"),
+            additional_charges=Decimal("200.00"),
+            confirmed_by_farmer=False,  # Unconfirmed! Must be strictly rejected for final verification
+        )
+    error_msg = str(exc_info.value)
+    assert "రైతు ఆమోదం లేకుండా" in error_msg or "farmer confirmation" in error_msg.lower()
+
+
+def test_intermediate_precision_preservation():
+    """
+    CRITICAL PHASE 1 REFINED GUARDRAIL:
+    Preserve Decimal precision during intermediate calculations and round only final monetary results.
+    Verify that fractional weights and rates do not suffer early truncation.
+    """
+    # 3 bags of 45.333 kg = 135.999 kg = 1.35999 quintals
+    # Rate: ₹7123.45 / quintal
+    # Gross amount unrounded: 1.35999 * 7123.45 = 9687.8202655
+    # Deduction: 1.255 kg = 0.01255 quintals
+    # Net unrounded: 1.35999 - 0.01255 = 1.34744 quintals
+    # Net Gross Amount unrounded: 1.34744 * 7123.45 = 9598.421478
+    # Additional charges: ₹15.333
+    # Expected unrounded: 9598.421478 - 15.333 = 9583.088478
+    # Quantized to 0.01: ₹9,583.09
+    raw_kg, raw_qtl = normalize_to_kg_and_quintals_raw(Decimal("3"), WeightUnit.BAG, Decimal("45.333"))
+    assert raw_kg == Decimal("135.999")
+    assert raw_qtl == Decimal("1.35999")
+
+    req = CalculationRequest(
+        crop_name="పత్తి (Cotton)",
+        gross_weight=Decimal("3"),
+        gross_weight_unit=WeightUnit.BAG,
+        kg_per_bag=Decimal("45.333"),
+        weight_deduction=Decimal("1.255"),
         weight_deduction_unit=WeightUnit.KG,
-        agreed_rate=Decimal("2400.00"),
-        additional_charges=Decimal("200.00"),
-        confirmed_by_farmer=False,  # Unconfirmed!
+        agreed_rate=Decimal("7123.45"),
+        rate_unit=WeightUnit.QUINTAL,
+        additional_charges=Decimal("15.333"),
+        confirmed_by_farmer=True,
     )
-    res = calculate_payment(req_unconfirmed)
-    assert res.confirmed_by_farmer is False
-    assert "తాత్కాలికం" in res.verdict_telugu
-    assert "Provisional" in res.verdict_english
+    res = calculate_payment(req)
+    # Final monetary result is rounded with ROUND_HALF_UP to 2 decimal places: 9583.09
+    assert res.expected_payment_inr == Decimal("9583.09")
 
 
 def test_unit_normalization():
-    """Verify conversion across Metric Ton, Quintal, and KG."""
+    """Verify conversion across Metric Ton, Quintal, and KG preserving exact decimals."""
     # 2 Metric Tons = 2000 kg = 20 Quintals
-    kg, qtl = normalize_to_kg_and_quintals(Decimal("2.00"), WeightUnit.METRIC_TON)
+    kg, qtl = normalize_to_kg_and_quintals_raw(Decimal("2.00"), WeightUnit.METRIC_TON)
     assert kg == Decimal("2000.00")
     assert qtl == Decimal("20.00")
 
     # 450 kg = 4.50 Quintals
-    kg, qtl = normalize_to_kg_and_quintals(Decimal("450.00"), WeightUnit.KG)
+    kg, qtl = normalize_to_kg_and_quintals_raw(Decimal("450.00"), WeightUnit.KG)
     assert kg == Decimal("450.00")
     assert qtl == Decimal("4.50")
 

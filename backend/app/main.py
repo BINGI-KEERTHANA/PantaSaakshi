@@ -1,6 +1,8 @@
+from typing import List
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from .core.config import settings
+from .core.languages import list_all_languages, list_priority_languages, LanguageSpec
 from .schemas.health import HealthResponse
 from .schemas.financial import CalculationRequest, CalculationResponse
 from .services.calculator import calculate_payment
@@ -72,3 +74,19 @@ def calculate_transaction(request: CalculationRequest) -> CalculationResponse:
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
         )
+
+
+@app.get(
+    "/api/languages",
+    response_model=List[LanguageSpec],
+    tags=["Localization"],
+    summary="Centralized Indian Languages Registry",
+)
+def get_languages(priority_only: bool = False) -> List[LanguageSpec]:
+    """
+    Returns the centralized language registry containing all 22 Eighth Schedule
+    languages + English (23 total), with verified capabilities and graceful fallbacks.
+    """
+    if priority_only:
+        return list_priority_languages()
+    return list_all_languages()

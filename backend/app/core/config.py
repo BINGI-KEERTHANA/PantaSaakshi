@@ -1,5 +1,5 @@
 from typing import List, Optional
-from pydantic import SecretStr, field_validator
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,12 +24,28 @@ class Settings(BaseSettings):
     # CORS settings
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080"
 
-    # Gemini Multimodal API Configuration (Backend-Only)
-    # Never exposed in client bundles or public responses
-    GEMINI_API_KEY: Optional[SecretStr] = None
-    GEMINI_MODEL: str = "gemini-2.5-flash"
-    GEMINI_TTS_MODEL: str = "gemini-2.5-flash-lite"
+    # Multilingual & Default Language
+    DEFAULT_LANGUAGE: str = "te"
+
+    # Gemini Multimodal API Model Candidates
+    # 1. Primary candidate for multimodal extraction & structured JSON
+    GEMINI_MODEL_HYDROGEN: str = "gemini-4-hydrogen"
+    # 2. Lightweight high-efficiency candidate
+    GEMINI_MODEL_HELIUM: str = "gemini-helium"
+    # 3. High-capacity reasoning candidate for degraded receipts
+    GEMINI_MODEL_NEON: str = "gemini-4-neon"
+
+    # Active selected model (defaults to Hydrogen)
+    GEMINI_MODEL: str = "gemini-4-hydrogen"
+    GEMINI_MODEL_FALLBACK: str = "gemini-2.5-flash"
+
+    # TTS Candidate (Kore voice)
+    GEMINI_TTS_MODEL: str = "gemini-3.8-flash-lite"
+    GEMINI_TTS_MODEL_FALLBACK: str = "gemini-2.5-flash-lite"
     GEMINI_TTS_VOICE: str = "Kore"
+
+    # Secret Key (Backend-Only, Never exposed to client)
+    GEMINI_API_KEY: Optional[SecretStr] = None
 
     # Media & Upload Validation
     MAX_UPLOAD_SIZE_MB: int = 10
