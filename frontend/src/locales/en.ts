@@ -1,0 +1,51 @@
+import { TranslationDictionary } from '../types/localization';
+
+export const en: TranslationDictionary = {
+  appName: 'PantaSaakshi (పంటసాక్షి)',
+  tagline: 'Deterministic Crop Payment Witness for Indian Farmers — Accounting for Every Rupee',
+  languageSelect: 'Select Language',
+  telugu: 'తెలుగు (Telugu Default)',
+  english: 'English',
+  backendStatus: 'Backend Server Status',
+  connected: 'Connected (Healthy)',
+  disconnected: 'Disconnected (Offline)',
+  checking: 'Checking...',
+  healthEndpoint: 'Health Endpoint',
+  phaseZeroBadge: 'Phase 0: Project Foundation',
+  phaseZeroTitle: 'PantaSaakshi Project Foundation Established',
+  phaseZeroSubtitle: 'Clean, scratch-built architecture for Google Gemini 4 Sprints Hyderabad.',
+
+  principlesTitle: 'Core Architectural Guardrails',
+  principle1Title: 'No Silent Zero Replacement',
+  principle1Desc: 'Uncertain, illegible, or missing values in receipts or voice notes are never silently replaced with zero. The system explicitly flags them for farmer clarification.',
+  principle2Title: 'Farmer Confirmation Required',
+  principle2Desc: 'Extracted financial fields must be reviewed and confirmed by the farmer before any authoritative financial calculations are computed.',
+  principle3Title: 'Deterministic Decimal Math',
+  principle3Desc: 'Zero floating-point rounding errors. All calculations execute in Python using Decimal with ROUND_HALF_UP precision.',
+  principle4Title: 'Backend-Only Confidential Keys',
+  principle4Desc: 'Gemini API keys are never exposed in client bundles or repositories. Secrets are managed exclusively on the backend via Secret Manager.',
+
+  confirmationNoticeTitle: 'Farmer Confirmation Gate',
+  confirmationNoticeBody: 'Authoritative calculations are gated behind farmer review. Values flagged as uncertain or missing cannot trigger premature financial judgments.',
+  unconfirmedStateBadge: 'Awaiting Farmer Confirmation',
+  confirmedStateBadge: 'Confirmed by Farmer',
+
+  regressionTitle: 'Mandatory Calculation Regression Baseline',
+  regressionDesc: 'Verification test: 10 quintals gross, 20 kg deduction, ₹2,400/quintal agreed rate, ₹200 additional charges, ₹22,500 received:',
+  grossWeight: 'Gross Weight',
+  weightDeduction: 'Weight Deduction',
+  netWeight: 'Net Weight',
+  ratePerQuintal: 'Agreed Rate / Quintal',
+  additionalCharges: 'Additional Charges / Hamali',
+  receivedPayment: 'Received Payment',
+  expectedPayment: 'Expected Payment',
+  differenceAmount: 'Payment Difference',
+  statusShortfall: 'Farmer Shortfall (Unpaid Due)',
+
+  startVerification: 'Start Verification',
+  speakPrompt: 'Speak Details (Voice)',
+  uploadReceipt: 'Upload Receipt Photo',
+  uploadAudio: 'Upload Audio File',
+  manualEntry: 'Guided Manual Entry',
+  readyForPhase1: 'Phase 0 Verified — Ready for Phase 1'
+};

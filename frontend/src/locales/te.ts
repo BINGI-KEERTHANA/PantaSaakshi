@@ -1,0 +1,51 @@
+import { TranslationDictionary } from '../types/localization';
+
+export const te: TranslationDictionary = {
+  appName: 'పంటసాక్షి (PantaSaakshi)',
+  tagline: 'రైతు కష్టానికి పైసా పైసా సరైన లెక్క — నమ్మకమైన డిజిటల్ సాక్షి',
+  languageSelect: 'భాషను మార్చుకోండి',
+  telugu: 'తెలుగు (Default)',
+  english: 'English',
+  backendStatus: 'బ్యాకెండ్ సర్వర్ స్థితి',
+  connected: 'కనెక్ట్ అయింది (సజావుగా నడుస్తోంది)',
+  disconnected: 'కనెక్ట్ కాలేదు (ఆఫ్‌లైన్)',
+  checking: 'పరిశీలిస్తోంది...',
+  healthEndpoint: 'ఆరోగ్య పరీక్షా పాయింట్ (Health Endpoint)',
+  phaseZeroBadge: 'దశ 0: పునాది స్థాపన (Phase 0 Foundation)',
+  phaseZeroTitle: 'పంటసాక్షి ప్రాజెక్ట్ పునాది పూర్తయింది',
+  phaseZeroSubtitle: 'జెమిని 4 స్ప్రింట్స్ హైదరాబాద్ కోసం స్వచ్ఛమైన స్క్రాచ్ ఆర్కిటెక్చర్ నిర్మించబడింది.',
+
+  principlesTitle: 'ప్రధాన ఆర్కిటెక్చరల్ రక్షణ నియమాలు (Guardrails)',
+  principle1Title: 'సున్నాగా మార్చరాదు (No Silent Zero Replacement)',
+  principle1Desc: 'రైతు అమ్మకంలో ఏదేని సంఖ్య లేదా తగ్గింపు ఖచ్చితంగా లేకపోతే దాన్ని ఏఐ కానీ సిస్టమ్ కానీ స్వయంచాలకంగా సున్నాగా మార్చదు. అది నేరుగా రైతు నిర్ధారణ కోసం పంపుతుంది.',
+  principle2Title: 'రైతు నిర్ధారణ తప్పనిసరి (Farmer Confirmation Required)',
+  principle2Desc: 'ఏఐ రాసిన లెక్కలను రైతు స్వయంగా సరిచూసి నిర్ధారించేవరకు ఎటువంటి తుది ఆర్థిక లెక్కలు ఖరారు కావు.',
+  principle3Title: 'పైథాన్ డెసిమల్ గణనలు (Deterministic Decimal Math)',
+  principle3Desc: 'ఫ్లోటింగ్ పాయింట్ రౌండింగ్ తప్పులకు తావులేకుండా పైథాన్ డెసిమల్ (ROUND_HALF_UP) ద్వారా పైసా తేడా లేకుండా లెక్కించబడుతుంది.',
+  principle4Title: 'సురక్షిత బ్యాకెండ్ కీలు (Backend-Only Confidential Keys)',
+  principle4Desc: 'జెమిని ఏపీఐ కీలు క్లయింట్ బ్రౌజర్‌లో ఎక్కడా బయటపడవు. గూగుల్ క్లౌడ్ సీక్రెట్ మేనేజర్ ద్వారా మాత్రమే బ్యాకెండ్‌లో భద్రపరచబడతాయి.',
+
+  confirmationNoticeTitle: 'రైతు ఆమోద రక్షణ కవచం',
+  confirmationNoticeBody: 'అస్పష్టమైన వివరాలు ఉన్నప్పుడు లెక్కలు వెంటనే చేయబడవు. రైతు దృవీకరించిన తర్వాతే నమ్మకమైన లెక్కింపు జరుగుతుంది.',
+  unconfirmedStateBadge: 'నిర్ధారణ వేచి ఉంది (Unconfirmed)',
+  confirmedStateBadge: 'రైతు ఆమోదించారు (Confirmed)',
+
+  regressionTitle: 'నిర్దేశిత గణన ప్రమాణం (Mandatory Regression Baseline)',
+  regressionDesc: 'నిబంధనల ప్రకారం 10 క్వింటాళ్ల సరుకు, 20 కిలోల కోత, క్వింటాలుకు ₹2,400 ధర, ₹200 హమాలీ చార్జీలు, ₹22,500 అందిన లెక్క:',
+  grossWeight: 'మొత్తం బరువు (Gross Weight)',
+  weightDeduction: 'తూకం కోత / తరుగు (Deduction)',
+  netWeight: 'నికర బరువు (Net Weight)',
+  ratePerQuintal: 'క్వింటాలు ధర (Agreed Rate)',
+  additionalCharges: 'అదనపు చార్జీలు/హమాలీ (Charges)',
+  receivedPayment: 'అందిన మొత్తం (Received Payment)',
+  expectedPayment: 'రావలసిన మొత్తం (Expected Payment)',
+  differenceAmount: 'తేడా మొత్తం (Difference Amount)',
+  statusShortfall: 'రైతుకు రావాల్సిన బకాయి (Shortfall)',
+
+  startVerification: 'ధృవీకరణ ప్రారంభించండి',
+  speakPrompt: 'నోటితో మాట్లాడండి (Voice)',
+  uploadReceipt: 'రసీదు ఫోటో తీయండి (Receipt Photo)',
+  uploadAudio: 'ఆడియో అప్‌లోడ్ (Audio Note)',
+  manualEntry: 'నేరుగా వివరాలు నమోదు (Manual)',
+  readyForPhase1: 'దశ 0 ఆమోదించబడింది — దశ 1కి సిద్ధంగా ఉంది'
+};

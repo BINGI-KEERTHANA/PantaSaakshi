@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Noto Sans Telugu', 'Plus Jakarta Sans', system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Touch targets must be at least 44px for farmer accessibility */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* High contrast outline for outdoor sunlight viewing */
+.outdoor-card {
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  border: 1px solid #e7e5e4;
+}
