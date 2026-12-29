@@ -1,20 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  ClipboardList, 
-  ArrowLeft, 
-  ArrowRight, 
-  AlertCircle, 
-  LayoutList, 
+import {
+  ClipboardList,
+  ArrowLeft,
+  ArrowRight,
+  AlertCircle,
+  LayoutList,
   ListOrdered
 } from 'lucide-react';
 import { TranslationDictionary } from '../types/localization';
-import { WeightUnit, ExtractedTransactionFields, MSPCropDetail } from '../types/api';
-import { api } from '../services/api';
-
-import paddyImg from '../assets/paddy.webp';
-import cottonImg from '../assets/cotton.webp';
-import groundnutImg from '../assets/groundnut.webp';
-import maizeImg from '../assets/maize.webp';
+import { WeightUnit, ExtractedTransactionFields } from '../types/api';
+import {
+  MAJOR_CROPS,
+  OTHER_CROPS,
+  getLocalizedCropName,
+  resolveCropFamilyId
+} from '../data/cropFamilies';
+import { BackToHomeButton } from './BackToHomeButton';
 
 interface ManualEntryProps {
   t: TranslationDictionary;
@@ -22,37 +23,33 @@ interface ManualEntryProps {
   initialValues?: Partial<ExtractedTransactionFields>;
   onSubmit: (fields: ExtractedTransactionFields) => void;
   onCancel?: () => void;
+  onBackToHome?: () => void;
 }
-
-const POPULAR_CROPS = [
-  { id: 'paddy', nameTe: 'వరి (Paddy)', nameEn: 'Paddy', image: paddyImg },
-  { id: 'cotton', nameTe: 'పత్తి (Cotton)', nameEn: 'Cotton', image: cottonImg },
-  { id: 'groundnut', nameTe: 'వేరుశనగ (Groundnut)', nameEn: 'Groundnut', image: groundnutImg },
-  { id: 'maize', nameTe: 'మొక్కజొన్న (Maize)', nameEn: 'Maize', image: maizeImg },
-];
 
 export const ManualEntry: React.FC<ManualEntryProps> = ({
   t: _t,
   uiLanguage = 'te',
   initialValues,
   onSubmit,
-  onCancel: _onCancel,
+  onCancel,
+  onBackToHome,
 }) => {
   const [viewMode, setViewMode] = useState<'guided' | 'full'>('guided');
   const [activeStep, setActiveStep] = useState<number>(1);
 
   // Form State (shared identically between guided & full mode)
-  const [cropName, setCropName] = useState<string>(initialValues?.crop_name || 'వరి (Paddy)');
-  const [isOtherCrop, setIsOtherCrop] = useState<boolean>(false);
-  const [customCropName, setCustomCropName] = useState<string>('');
-  
+  const initialResolved = resolveCropFamilyId(initialValues?.crop_name);
+  const [selectedCropId, setSelectedCropId] = useState<string>(initialResolved.id);
+  const [isOtherCrop, setIsOtherCrop] = useState<boolean>(initialResolved.isOther);
+  const [customCropName, setCustomCropName] = useState<string>(initialResolved.customName);
+
   const [grossWeight, setGrossWeight] = useState<string>(initialValues?.gross_weight?.toString() || '');
   const [grossWeightUnit, setGrossWeightUnit] = useState<WeightUnit>(initialValues?.gross_weight_unit || 'quintal');
   const [kgPerBag, setKgPerBag] = useState<string>(initialValues?.kg_per_bag?.toString() || '50');
 
   const [weightDeduction, setWeightDeduction] = useState<string>(
-    initialValues?.weight_deduction !== undefined && initialValues?.weight_deduction !== null 
-      ? initialValues.weight_deduction.toString() 
+    initialValues?.weight_deduction !== undefined && initialValues?.weight_deduction !== null
+      ? initialValues.weight_deduction.toString()
       : ''
   );
   const [weightDeductionUnit, setWeightDeductionUnit] = useState<WeightUnit>(initialValues?.weight_deduction_unit || 'kg');
@@ -72,42 +69,44 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
   );
 
   const [stepError, setStepError] = useState<string | null>(null);
-  const [catalogueCrops, setCatalogueCrops] = useState<MSPCropDetail[]>([]);
 
-  // Fetch all 34 notified crops for dropdown
+  const getLoc = (teStr: string, enStr: string, hiStr?: string) => {
+    if (uiLanguage === 'hi') return hiStr || enStr;
+    if (uiLanguage === 'en') return enStr;
+    return teStr;
+  };
+
+  // Sync crop if initialValues changes externally
   useEffect(() => {
-    let mounted = true;
-    api.getMspCatalogue()
-      .then((cat) => {
-        if (mounted && cat?.crops) {
-          setCatalogueCrops(cat.crops);
-        }
-      })
-      .catch((err) => console.warn('Could not load MSP catalogue for dropdown:', err));
-    return () => { mounted = false; };
-  }, []);
+    if (initialValues?.crop_name) {
+      const res = resolveCropFamilyId(initialValues.crop_name);
+      setSelectedCropId(res.id);
+      setIsOtherCrop(res.isOther);
+      setCustomCropName(res.customName);
+    }
+  }, [initialValues?.crop_name]);
 
-  const effectiveCropName = isOtherCrop ? customCropName.trim() : cropName;
+  const effectiveCropName = isOtherCrop ? customCropName.trim() : getLocalizedCropName(selectedCropId, uiLanguage);
 
   // Step Validation
   const validateStep = (step: number): boolean => {
     setStepError(null);
     if (step === 1) {
       if (!effectiveCropName) {
-        setStepError(uiLanguage === 'te' ? 'దయచేసి పంటను ఎంచుకోండి లేదా నమోదు చేయండి.' : 'Please select or enter a crop name.');
+        setStepError(getLoc('దయచేసి పంటను ఎంచుకోండి లేదా నమోదు చేయండి.', 'Please select or enter a crop name.', 'कृपया फसल का चयन करें या नाम दर्ज करें।'));
         return false;
       }
     }
     if (step === 2) {
       const gw = parseFloat(grossWeight);
       if (isNaN(gw) || gw <= 0) {
-        setStepError(uiLanguage === 'te' ? 'దయచేసి సరైన మొత్తం బరువును నమోదు చేయండి (> 0).' : 'Please enter a valid gross weight (> 0).');
+        setStepError(getLoc('దయచేసి సరైన మొత్తం బరువును నమోదు చేయండి (> 0).', 'Please enter a valid gross weight (> 0).', 'कृपया मान्य कुल वजन दर्ज करें (> 0)।'));
         return false;
       }
       if (grossWeightUnit === 'bag') {
         const kpb = parseFloat(kgPerBag);
         if (isNaN(kpb) || kpb <= 0) {
-          setStepError(uiLanguage === 'te' ? 'బస్తా యూనిట్‌కు బస్తా బరువు (కిలోల్లో) తప్పనిసరి.' : 'Bag weight in kg is mandatory when unit is bag.');
+          setStepError(getLoc('బస్తా యూనిట్‌కు బస్తా బరువు (కిలోల్లో) తప్పనిసరి.', 'Bag weight in kg is mandatory when unit is bag.', 'बोरी इकाई के लिए बोरी का वजन (किलो में) अनिवार्य है।'));
           return false;
         }
       }
@@ -115,52 +114,82 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
     if (step === 3) {
       if (weightDeduction === '') {
         setStepError(
-          uiLanguage === 'te' 
-            ? 'తూకం కోత లేదా తరుగు నమోదు చేయండి. తరుగు లేకపోతే "తరుగు లేదు (0)" బటన్ నొక్కండి.' 
-            : 'Enter weight deduction. If none, click "No Deduction (0)".'
+          getLoc(
+            'తూకం కోత లేదా తరుగు నమోదు చేయండి. తరుగు లేకపోతే "తరుగు లేదు (0)" బటన్ నొక్కండి.',
+            'Enter weight deduction. If none, click "No Deduction (0)".',
+            'वजन कटौती दर्ज करें। यदि कोई कटौती नहीं है, तो "कटौती नहीं (0)" बटन दबाएं।'
+          )
         );
         return false;
       }
       const wd = parseFloat(weightDeduction);
       if (isNaN(wd) || wd < 0) {
-        setStepError(uiLanguage === 'te' ? 'తరుగు కోత 0 లేదా అంతకంటే ఎక్కువ ఉండాలి.' : 'Weight deduction must be 0 or greater.');
+        setStepError(getLoc('తరుగు కోత 0 లేదా అంతకంటే ఎక్కువ ఉండాలి.', 'Weight deduction must be 0 or greater.', 'वजन कटौती 0 या अधिक होनी चाहिए।'));
         return false;
+      }
+      if (grossWeight) {
+        const gw = parseFloat(grossWeight);
+        if (!isNaN(gw) && gw > 0) {
+          let gwInKg = gw;
+          if (grossWeightUnit === 'quintal') gwInKg = gw * 100;
+          else if (grossWeightUnit === 'metric_ton') gwInKg = gw * 1000;
+          else if (grossWeightUnit === 'bag' && kgPerBag) gwInKg = gw * parseFloat(kgPerBag);
+
+          let wdInKg = wd;
+          if (weightDeductionUnit === 'quintal') wdInKg = wd * 100;
+          else if (weightDeductionUnit === 'metric_ton') wdInKg = wd * 1000;
+
+          if (wdInKg >= gwInKg) {
+            setStepError(
+              getLoc(
+                'తూకం కోత మొత్తం బరువుకు సమానంగా లేదా అంతకంటే ఎక్కువగా ఉండకూడదు.',
+                'Weight deduction cannot equal or exceed gross weight.',
+                'वजन कटौती कुल वजन के बराबर या उससे अधिक नहीं हो सकती।'
+              )
+            );
+            return false;
+          }
+        }
       }
     }
     if (step === 4) {
       const ar = parseFloat(agreedRate);
       if (isNaN(ar) || ar <= 0) {
-        setStepError(uiLanguage === 'te' ? 'దయచేసి సరైన క్వింటాలు ధరను నమోదు చేయండి (> 0).' : 'Please enter a valid agreed price (> 0).');
+        setStepError(getLoc('దయచేసి సరైన క్వింటాలు ధరను నమోదు చేయండి (> 0).', 'Please enter a valid agreed price (> 0).', 'कृपया मान्य क्विंटल दर दर्ज करें (> 0)।'));
         return false;
       }
     }
     if (step === 5) {
       if (additionalCharges === '') {
         setStepError(
-          uiLanguage === 'te'
-            ? 'హమాలీ/ఖర్చులు నమోదు చేయండి. ఖర్చులు లేకపోతే "ఖర్చులు లేవు (₹0)" బటన్ నొక్కండి.'
-            : 'Enter charges. If none, click "No Charges (₹0)".'
+          getLoc(
+            'హమాలీ/ఖర్చులు నమోదు చేయండి. ఖర్చులు లేకపోతే "ఖర్చులు లేవు (₹0)" బటన్ నొక్కండి.',
+            'Enter charges. If none, click "No Charges (₹0)".',
+            'हम्माली/शुल्क दर्ज करें। यदि कोई नहीं है तो "कोई शुल्क नहीं (₹0)" पर क्लिक करें।'
+          )
         );
         return false;
       }
       const ac = parseFloat(additionalCharges);
       if (isNaN(ac) || ac < 0) {
-        setStepError(uiLanguage === 'te' ? 'హమాలీ ఖర్చులు 0 లేదా అంతకంటే ఎక్కువ ఉండాలి.' : 'Charges must be 0 or greater.');
+        setStepError(getLoc('హమాలీ ఖర్చులు 0 లేదా అంతకంటే ఎక్కువ ఉండాలి.', 'Charges must be 0 or greater.', 'शुल्क 0 या अधिक होना चाहिए।'));
         return false;
       }
     }
     if (step === 6) {
       if (receivedPayment === '') {
         setStepError(
-          uiLanguage === 'te'
-            ? 'అందిన మొత్తం తప్పనిసరిగా నమోదు చేయాలి. ఏమీ అందకపోతే "ఏమీ అందలేదు (₹0)" బటన్ నొక్కండి.'
-            : 'Received payment is mandatory. If none received, click "None Received (₹0)".'
+          getLoc(
+            'అందిన మొత్తం తప్పనిసరిగా నమోదు చేయాలి. ఏమీ అందకపోతే "ఏమీ అందలేదు (₹0)" బటన్ నొక్కండి.',
+            'Received payment is mandatory. If none received, click "None Received (₹0)".',
+            'प्राप्त भुगतान दर्ज करें। यदि कुछ नहीं मिला है तो "कुछ नहीं मिला (₹0)" पर क्लिक करें।'
+          )
         );
         return false;
       }
       const rp = parseFloat(receivedPayment);
       if (isNaN(rp) || rp < 0) {
-        setStepError(uiLanguage === 'te' ? 'అందిన మొత్తం సరైన సంఖ్య (>= 0) అయి ఉండాలి.' : 'Received payment must be a valid number (>= 0).');
+        setStepError(getLoc('అందిన మొత్తం సరైన సంఖ్య (>= 0) అయి ఉండాలి.', 'Received payment must be a valid number (>= 0).', 'प्राप्त राशि मान्य संख्या (>= 0) होनी चाहिए।'));
         return false;
       }
     }
@@ -219,40 +248,64 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
           </div>
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-contrast">
-              {uiLanguage === 'te' ? 'వివరాలు నమోదు (Manual Entry)' : 'Manual Transaction Entry'}
+              {getLoc('వివరాలు నమోదు', 'Manual Transaction Entry', 'विवरण दर्ज करें')}
             </h2>
             <p className="text-xs sm:text-sm text-contrast-muted font-medium">
-              {uiLanguage === 'te' ? 'ఖచ్చితమైన లావాదేవీల నమోదు' : 'Precise step-by-step transaction details'}
+              {getLoc('ఖచ్చితమైన లావాదేవీల నమోదు', 'Precise step-by-step transaction details', 'सटीक चरण-दर-चरण लेन-देन विवरण')}
             </p>
           </div>
         </div>
 
-        {/* View Mode Toggle: Guided Steps vs Full Form */}
-        <div className="inline-flex rounded-xl bg-action-light p-1 border-2 border-parrot">
-          <button
-            type="button"
-            onClick={() => setViewMode('guided')}
-            className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-black flex items-center gap-1.5 transition-all ${
-              viewMode === 'guided'
-                ? 'bg-action text-white shadow-sm'
-                : 'text-contrast-muted hover:text-contrast'
-            }`}
-          >
-            <ListOrdered className="w-4 h-4" />
-            <span>{uiLanguage === 'te' ? 'దశలవారీ (Guided)' : 'Guided Steps'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('full')}
-            className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-black flex items-center gap-1.5 transition-all ${
-              viewMode === 'full'
-                ? 'bg-action text-white shadow-sm'
-                : 'text-contrast-muted hover:text-contrast'
-            }`}
-          >
-            <LayoutList className="w-4 h-4" />
-            <span>{uiLanguage === 'te' ? 'పూర్తి ఫారమ్ (Full Form)' : 'Full Form'}</span>
-          </button>
+        {/* Actions Area: View Mode Toggle & Standardized Back to Home Button */}
+        <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end flex-wrap gap-2.5">
+          {/* View Mode Toggle: Guided Steps vs Full Form */}
+          <div className="inline-flex rounded-xl bg-action-light p-1 border-2 border-parrot">
+            <button
+              type="button"
+              onClick={() => setViewMode('guided')}
+              className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-black flex items-center gap-1.5 transition-all ${
+                viewMode === 'guided'
+                  ? 'bg-action text-white shadow-sm'
+                  : 'text-contrast-muted hover:text-contrast'
+              }`}
+            >
+              <ListOrdered className="w-4 h-4" />
+              <span>{getLoc('దశలవారీ', 'Guided Steps', 'चरणबद्ध')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('full')}
+              className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-black flex items-center gap-1.5 transition-all ${
+                viewMode === 'full'
+                  ? 'bg-action text-white shadow-sm'
+                  : 'text-contrast-muted hover:text-contrast'
+              }`}
+            >
+              <LayoutList className="w-4 h-4" />
+              <span>{getLoc('పూర్తి ఫారమ్', 'Full Form', 'पूर्ण फॉर्म')}</span>
+            </button>
+          </div>
+
+          {(onBackToHome || onCancel) && (
+            <BackToHomeButton
+              onBackToHome={onBackToHome || onCancel!}
+              uiLanguage={uiLanguage}
+              hasUnsavedChanges={
+                grossWeight.trim() !== '' ||
+                agreedRate.trim() !== '' ||
+                receivedPayment.trim() !== '' ||
+                weightDeduction.trim() !== '' ||
+                additionalCharges.trim() !== ''
+              }
+              warningMessage={
+                uiLanguage === 'te'
+                  ? 'నమోదు చేసిన లావాదేవీ వివరాలు సేవ్ చేయబడవు. మీరు ఖచ్చితంగా హోమ్‌కి తిరిగి వెళ్లాలనుకుంటున్నారా?'
+                  : uiLanguage === 'hi'
+                  ? 'दर्ज किए गए लेन-देन विवरण सहेजे नहीं जाएंगे। क्या आप होम पर वापस जाना चाहते हैं?'
+                  : 'Entered transaction details will not be saved. Are you sure you want to go back to Home?'
+              }
+            />
+          )}
         </div>
       </div>
 
@@ -268,17 +321,18 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
       {viewMode === 'guided' && (
         <div className="space-y-2">
           <div className="flex justify-between text-xs font-black text-contrast-muted">
-            <span>దశ {activeStep} / 6: {
-              activeStep === 1 ? 'పంట ఎంపిక' :
-              activeStep === 2 ? 'మొత్తం బరువు' :
-              activeStep === 3 ? 'తూకం కోత / తరుగు' :
-              activeStep === 4 ? 'క్వింటాలు ధర' :
-              activeStep === 5 ? 'హమాలీ చార్జీలు' : 'అందిన మొత్తం'
+            <span>{getLoc('దశ', 'Step', 'चरण')} {activeStep} / 6: {
+              activeStep === 1 ? getLoc('పంట ఎంపిక', 'Crop Selection', 'फसल चयन') :
+              activeStep === 2 ? getLoc('మొత్తం బరువు', 'Gross Weight', 'कुल वजन') :
+              activeStep === 3 ? getLoc('తూకం కోత / తరుగు', 'Tare Deduction', 'वजन कटौती') :
+              activeStep === 4 ? getLoc('క్వింటాలు ధర', 'Agreed Rate', 'तय दर') :
+              activeStep === 5 ? getLoc('హమాలీ చార్జీలు', 'Additional Charges', 'हम्माली शुल्क') :
+              getLoc('అందిన మొత్తం', 'Received Amount', 'प्राप्त राशि')
             }</span>
             <span>{Math.round((activeStep / 6) * 100)}%</span>
           </div>
           <div className="w-full bg-cream-surface border border-parrot/40 h-3 rounded-full overflow-hidden">
-            <div 
+            <div
               className="bg-action h-full transition-all duration-300 rounded-full"
               style={{ width: `${(activeStep / 6) * 100}%` }}
             />
@@ -288,24 +342,25 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
 
       {/* Form Content */}
       <div className="space-y-6">
-        
+
         {/* STEP 1: CROP SELECTION */}
         {(viewMode === 'full' || activeStep === 1) && (
           <div className="p-5 border-2 border-parrot/60 rounded-2xl bg-cream-surface space-y-4">
             <label className="block text-base font-black text-contrast">
-              1. పంటను ఎంచుకోండి (Crop Name) <span className="text-red-600">*</span>
+              {getLoc('1. పంటను ఎంచుకోండి', '1. Select Crop', '1. फसल चुनें')} <span className="text-red-600">*</span>
             </label>
 
             {/* 4 Equal Photographic Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {POPULAR_CROPS.map((crop) => {
-                const isSelected = !isOtherCrop && cropName === crop.nameTe;
+              {MAJOR_CROPS.map((crop) => {
+                const isSelected = !isOtherCrop && selectedCropId === crop.id;
+                const localizedName = getLocalizedCropName(crop.id, uiLanguage);
                 return (
                   <button
                     type="button"
                     key={crop.id}
                     onClick={() => {
-                      setCropName(crop.nameTe);
+                      setSelectedCropId(crop.id);
                       setIsOtherCrop(false);
                       setStepError(null);
                     }}
@@ -316,9 +371,9 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
                     }`}
                   >
                     <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden mb-2 bg-cream">
-                      <img src={crop.image} alt={crop.nameTe} className="w-full h-full object-cover" />
+                      <img src={crop.image} alt={localizedName} className="w-full h-full object-cover" />
                     </div>
-                    <span className="text-xs sm:text-sm font-black text-contrast">{crop.nameTe}</span>
+                    <span className="text-xs sm:text-sm font-black text-contrast">{localizedName}</span>
                   </button>
                 );
               })}
@@ -328,48 +383,52 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div>
                 <label className="block text-xs font-bold text-contrast-muted mb-1">
-                  అధికారిక పంటల జాబితా (Full Catalog)
+                  {getLoc('అధికారిక పంటల జాబితా', 'Official Crop Catalog', 'आधिकारिक फसल सूची')}
                 </label>
                 <select
-                  value={isOtherCrop ? '__other__' : cropName}
+                  value={isOtherCrop ? '__other__' : selectedCropId}
                   onChange={(e) => {
                     if (e.target.value === '__other__') {
                       setIsOtherCrop(true);
                     } else {
                       setIsOtherCrop(false);
-                      setCropName(e.target.value);
+                      setSelectedCropId(e.target.value);
                     }
+                    setStepError(null);
                   }}
                   className="touch-target w-full px-4 py-3 rounded-xl border-2 border-parrot bg-white font-bold text-contrast"
                 >
-                  <optgroup label="ప్రధాన పంటలు (Common)">
-                    {POPULAR_CROPS.map((c) => (
-                      <option key={c.id} value={c.nameTe}>{c.nameTe}</option>
+                  <optgroup label={getLoc('ప్రధాన పంటలు', 'Major Crops', 'प्रमुख फसलें')}>
+                    {MAJOR_CROPS.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {getLocalizedCropName(c.id, uiLanguage)}
+                      </option>
                     ))}
                   </optgroup>
-                  {catalogueCrops.length > 0 && (
-                    <optgroup label="34 నోటిఫైడ్ పంటలు (MSP Catelogue)">
-                      {catalogueCrops.map((c) => (
-                        <option key={c.crop_id} value={`${c.canonical_name_te} (${c.canonical_name_en})`}>
-                          {c.canonical_name_te} ({c.canonical_name_en})
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  <option value="__other__">ఇతర పంట / జాబితాలో లేదు (Other / Not Listed)</option>
+                  <optgroup label={getLoc('ఇతర అధికారిక పంటలు', 'Other Official Crops', 'अन्य आधिकारिक फसलें')}>
+                    {OTHER_CROPS.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {getLocalizedCropName(c.id, uiLanguage)}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <option value="__other__">{getLoc('ఇతర పంట / జాబితాలో లేదు', 'Other / Not Listed', 'अन्य फसल / सूची में नहीं')}</option>
                 </select>
               </div>
 
               {isOtherCrop && (
                 <div>
                   <label className="block text-xs font-bold text-contrast-muted mb-1">
-                    పంట పేరు రాయండి (Custom Crop Name)
+                    {getLoc('పంట పేరు నమోదు చేయండి', 'Enter Custom Crop Name', 'फसल का नाम दर्ज करें')}
                   </label>
                   <input
                     type="text"
                     value={customCropName}
-                    onChange={(e) => setCustomCropName(e.target.value)}
-                    placeholder="ఉదా: మిరప, పసుపు, నువ్వులు"
+                    onChange={(e) => {
+                      setCustomCropName(e.target.value);
+                      setStepError(null);
+                    }}
+                    placeholder={getLoc('ఉదా: మిరప, పసుపు, నువ్వులు', 'e.g. Chilli, Turmeric, Sesame', 'उदा: मिर्च, हल्दी, तिल')}
                     className="touch-target w-full px-4 py-3 rounded-xl border-2 border-parrot bg-white font-bold text-contrast"
                   />
                 </div>
@@ -382,7 +441,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
         {(viewMode === 'full' || activeStep === 2) && (
           <div className="p-5 border-2 border-parrot/60 rounded-2xl bg-cream-surface space-y-4">
             <label className="block text-base font-black text-contrast">
-              2. మొత్తం బరువు (Gross Weight) <span className="text-red-600">*</span>
+              {getLoc('2. మొత్తం బరువు', '2. Gross Weight', '2. कुल वजन')} <span className="text-red-600">*</span>
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -409,7 +468,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
                         : 'bg-white text-contrast border-parrot/60 hover:bg-action-light'
                     }`}
                   >
-                    {unit === 'quintal' ? 'క్వింటాలు' : unit === 'kg' ? 'కిలో' : unit === 'bag' ? 'బస్తా' : 'టన్ను'}
+                    {unit === 'quintal' ? getLoc('క్వింటాలు', 'quintal', 'क्विंटल') : unit === 'kg' ? getLoc('కిలో', 'kg', 'किलो') : unit === 'bag' ? getLoc('బస్తా', 'bag', 'बोरी') : getLoc('టన్ను', 'ton', 'टन')}
                   </button>
                 ))}
               </div>
@@ -419,7 +478,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
             {grossWeightUnit === 'bag' && (
               <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl space-y-1.5">
                 <label className="block text-xs font-black text-amber-900">
-                  ఒక్కో బస్తా బరువు ఎంత? (kg per bag) <span className="text-red-600">*</span>
+                  {getLoc('ఒక్కో బస్తా బరువు ఎంత?', 'What is the weight of each bag?', 'प्रत्येक बोरी का वजन कितना है?')} <span className="text-red-600">*</span>
                 </label>
                 <div className="flex items-center gap-3">
                   <input
@@ -431,7 +490,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
                     placeholder="50 లేదా 75"
                     className="touch-target w-32 px-3 py-2 text-base font-black rounded-lg border-2 border-amber-400 bg-white text-contrast"
                   />
-                  <span className="text-xs font-bold text-amber-800">కిలోలు / బస్తా</span>
+                  <span className="text-xs font-bold text-amber-800">{getLoc('కిలోలు / బస్తా', 'kg / bag', 'किलो / बोरी')}</span>
                 </div>
               </div>
             )}
@@ -443,7 +502,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
           <div className="p-5 border-2 border-parrot/60 rounded-2xl bg-cream-surface space-y-4">
             <div className="flex items-center justify-between">
               <label className="block text-base font-black text-contrast">
-                3. తూకం కోత / తరుగు (Tare Deduction) <span className="text-red-600">*</span>
+                {getLoc('3. తూకం కోత / తరుగు', '3. Tare Deduction', '3. वजन कटौती')} <span className="text-red-600">*</span>
               </label>
               <button
                 type="button"
@@ -453,7 +512,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
                 }}
                 className="px-3 py-1.5 rounded-lg bg-action-light border border-parrot text-action font-extrabold text-xs hover:bg-action hover:text-white transition-all"
               >
-                తరుగు లేదు (0)
+                {getLoc('తరుగు లేదు (0)', 'Zero Deduction (0)', 'कोई कटौती नहीं (0)')}
               </button>
             </div>
 
@@ -482,13 +541,13 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
                         : 'bg-white text-contrast border-parrot/60 hover:bg-action-light'
                     }`}
                   >
-                    {unit === 'kg' ? 'కిలోలు (kg)' : 'క్వింటాళ్లు (quintal)'}
+                    {unit === 'kg' ? getLoc('కిలోలు', 'kg', 'किलो') : getLoc('క్వింటాళ్లు', 'quintal', 'क्विंटल')}
                   </button>
                 ))}
               </div>
             </div>
             <p className="text-xs text-contrast-muted font-medium">
-              * తరుగు లేదా తేమ లేకపోతే ఖచ్చితంగా 0 అని నమోదు చేయండి లేదా బటన్ నొక్కండి.
+              {getLoc('* తరుగు లేదా తేమ లేకపోతే ఖచ్చితంగా 0 అని నమోదు చేయండి లేదా బటన్ నొక్కండి.', '* If there is no deduction or moisture cut, enter 0 or tap the button.', '* यदि कोई कटौती या नमी की छूट नहीं है, तो 0 दर्ज करें या बटन दबाएं।')}
             </p>
           </div>
         )}
@@ -497,7 +556,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
         {(viewMode === 'full' || activeStep === 4) && (
           <div className="p-5 border-2 border-parrot/60 rounded-2xl bg-cream-surface space-y-4">
             <label className="block text-base font-black text-contrast">
-              4. అంగీకరించిన ధర (Agreed Mandi Price) <span className="text-red-600">*</span>
+              {getLoc('4. అంగీకరించిన ధర', '4. Agreed Mandi Price', '4. तय मंडी भाव')} <span className="text-red-600">*</span>
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="relative">
@@ -526,7 +585,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
                         : 'bg-white text-contrast border-parrot/60 hover:bg-action-light'
                     }`}
                   >
-                    {unit === 'quintal' ? 'క్వింటాలుకు' : unit === 'kg' ? 'కిలోకు' : unit === 'bag' ? 'బస్తాకు' : 'టన్నుకు'}
+                    {unit === 'quintal' ? getLoc('క్వింటాలుకు', 'per quintal', 'प्रति क्विंटल') : unit === 'kg' ? getLoc('కిలోకు', 'per kg', 'प्रति किलो') : unit === 'bag' ? getLoc('బస్తాకు', 'per bag', 'प्रति बोरी') : getLoc('టన్నుకు', 'per ton', 'प्रति टन')}
                   </button>
                 ))}
               </div>
@@ -539,7 +598,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
           <div className="p-5 border-2 border-parrot/60 rounded-2xl bg-cream-surface space-y-4">
             <div className="flex items-center justify-between">
               <label className="block text-base font-black text-contrast">
-                5. హమాలీ / ఇతర చార్జీలు (Additional Charges) <span className="text-red-600">*</span>
+                {getLoc('5. హమాలీ / ఇతర చార్జీలు', '5. Additional Charges (Hamali)', '5. हम्माली / अन्य शुल्क')} <span className="text-red-600">*</span>
               </label>
               <button
                 type="button"
@@ -549,7 +608,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
                 }}
                 className="px-3 py-1.5 rounded-lg bg-action-light border border-parrot text-action font-extrabold text-xs hover:bg-action hover:text-white transition-all"
               >
-                ఖర్చులు లేవు (₹0)
+                {getLoc('ఖర్చులు లేవు (₹0)', 'Zero Charges (₹0)', 'कोई शुल्क नहीं (₹0)')}
               </button>
             </div>
 
@@ -566,7 +625,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
               />
             </div>
             <p className="text-xs text-contrast-muted font-medium">
-              * హమాలీ, కాటా చార్జీలు ఏమీ లేకపోతే ₹0 అని నమోదు చేయండి.
+              {getLoc('* హమాలీ, కాటా చార్జీలు ఏమీ లేకపోతే ₹0 అని నమోదు చేయండి.', '* If there are no hamali or weighing charges, enter ₹0.', '* यदि कोई हम्माली या तौल शुल्क नहीं है, तो ₹0 दर्ज करें।')}
             </p>
           </div>
         )}
@@ -576,7 +635,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
           <div className="p-5 border-2 border-parrot/60 rounded-2xl bg-cream-surface space-y-4">
             <div className="flex items-center justify-between">
               <label className="block text-base font-black text-contrast">
-                6. అందిన మొత్తం (Received Amount) <span className="text-red-600">*</span>
+                {getLoc('6. అందిన మొత్తం', '6. Received Amount', '6. प्राप्त भुगतान')} <span className="text-red-600">*</span>
               </label>
               <button
                 type="button"
@@ -586,7 +645,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
                 }}
                 className="px-3 py-1.5 rounded-lg bg-action-light border border-parrot text-action font-extrabold text-xs hover:bg-action hover:text-white transition-all"
               >
-                ఏమీ అందలేదు (₹0)
+                {getLoc('ఏమీ అందలేదు (₹0)', 'Zero Received (₹0)', 'कुछ नहीं मिला (₹0)')}
               </button>
             </div>
             <div className="relative">
@@ -602,7 +661,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
               />
             </div>
             <p className="text-xs text-contrast-muted font-medium">
-              * వ్యాపారి ఇప్పటివరకు చెల్లించిన మొత్తం తప్పనిసరి. ఏమీ ఇవ్వకపోతే ₹0 అని నమోదు చేయండి.
+              {getLoc('* వ్యాపారి ఇప్పటివరకు చెల్లించిన మొత్తం తప్పనిసరి. ఏమీ ఇవ్వకపోతే ₹0 అని నమోదు చేయండి.', '* The amount paid by the trader so far is required. If unpaid, enter ₹0.', '* व्यापारी द्वारा अब तक भुगतान की गई राशि अनिवार्य है। यदि कुछ नहीं दिया गया, तो ₹0 दर्ज करें।')}
             </p>
           </div>
         )}
@@ -620,7 +679,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
               className="touch-target px-5 py-3 rounded-2xl border-2 border-parrot bg-white hover:bg-action-light text-contrast font-black text-sm sm:text-base flex items-center gap-2 disabled:opacity-40"
             >
               <ArrowLeft className="w-5 h-5 text-action" />
-              <span>{uiLanguage === 'te' ? 'వెనుకకు (Back)' : 'Back'}</span>
+              <span>{getLoc('వెనుకకు', 'Back', 'पीछे')}</span>
             </button>
 
             <button
@@ -628,7 +687,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
               onClick={handleNext}
               className="touch-target px-6 py-3.5 rounded-2xl bg-action hover:bg-action-hover text-white font-black text-base sm:text-lg flex items-center gap-2 border-2 border-parrot shadow-md transition-all active:scale-95"
             >
-              <span>{activeStep === 6 ? (uiLanguage === 'te' ? 'సమీక్షకు వెళ్లండి (Review)' : 'Go to Review') : (uiLanguage === 'te' ? 'తదుపరి (Next)' : 'Next')}</span>
+              <span>{activeStep === 6 ? getLoc('సమీక్షకు వెళ్లండి', 'Go to Review', 'समीक्षा पर जाएं') : getLoc('తదుపరి', 'Next', 'आगे बढ़ें')}</span>
               <ArrowRight className="w-5 h-5" />
             </button>
           </>
@@ -639,7 +698,7 @@ export const ManualEntry: React.FC<ManualEntryProps> = ({
               onClick={handleFinalSubmit}
               className="touch-target w-full sm:w-auto px-8 py-4 rounded-2xl bg-action hover:bg-action-hover text-white font-black text-lg flex items-center justify-center gap-3 border-2 border-parrot shadow-md transition-all active:scale-95"
             >
-              <span>{uiLanguage === 'te' ? 'వివరాలను సమీక్షించండి (Review Details)' : 'Review Details'}</span>
+              <span>{getLoc('వివరాలను సమీక్షించండి', 'Review Details', 'विवरण की समीक्षा करें')}</span>
               <ArrowRight className="w-6 h-6" />
             </button>
           </div>

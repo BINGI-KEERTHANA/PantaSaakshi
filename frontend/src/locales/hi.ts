@@ -1,7 +1,7 @@
 import { TranslationDictionary } from '../types/localization';
 
 export const hi: TranslationDictionary = {
-  appName: 'पंटासाक्षी (PantaSaakshi)',
+  appName: 'पंटासाक्षी',
   tagline: 'किसान की फसल बिक्री का डिजिटल साक्षी — पाई-पाई का सटीक हिसाब',
   languageSelect: 'भाषा बदलें',
   telugu: 'तेलुगु (डिफ़ॉल्ट)',
@@ -31,15 +31,15 @@ export const hi: TranslationDictionary = {
   heroChooseRecordingButton: 'ऑडियो फ़ाइल चुनें',
 
   // Three Core Feature Cards
-  cardReceiptTitle: 'रसीद फोटो (स्कैन करें)',
+  cardReceiptTitle: 'रसीद फोटो',
   cardReceiptSubtitle: 'हस्तलिखित या मुद्रित मंडी रसीद की फोटो लें। वजन, भाव और कटौतियों को सटीकता से पहचानता है।',
   cardReceiptAction: 'रसीद स्कैन करें',
 
-  cardManualTitle: 'चरणबद्ध विवरण (मैनुअल एंट्री)',
+  cardManualTitle: 'चरणबद्ध विवरण',
   cardManualSubtitle: 'कुल वजन, क्विंटल भाव, तौल कटौती और मंडी खर्च चरण-दर-चरण दर्ज करें।',
   cardManualAction: 'विवरण दर्ज करें',
 
-  cardMspTitle: 'सरकारी समर्थन मूल्य (MSP दरें)',
+  cardMspTitle: 'सरकारी समर्थन मूल्य (MSP)',
   cardMspSubtitle: 'अपनी निजी मंडी बिक्री दर की तुलना भारत सरकार के आधिकारिक न्यूनतम समर्थन मूल्य से करें।',
   cardMspAction: 'आधिकारिक MSP देखें',
 
@@ -50,14 +50,14 @@ export const hi: TranslationDictionary = {
   principle2Title: 'किसान पुष्टि अनिवार्य',
   principle2Desc: 'जब तक किसान सभी आंकड़ों की समीक्षा करके स्पष्ट पुष्टि नहीं करता, कोई अंतिम वित्तीय गणना सत्यापित नहीं होती।',
   principle3Title: 'सटीक दशमलव गणित',
-  principle3Desc: 'फ्लोट अंकगणित वर्जित है; सभी गणनाएँ पाई-पाई की शुद्धता के साथ पायथन डेसिमल (ROUND_HALF_UP) का उपयोग करती हैं।',
+  principle3Desc: 'रॉउण्डिंग त्रुटियों के बिना सभी गणनाएँ पाई-पाई की शुद्धता के साथ पायथन दशमलव प्रणाली द्वारा की जाती हैं।',
   principle4Title: 'बैकएंड में सुरक्षित कुंजियाँ',
   principle4Desc: 'एपीआई कुंजियाँ केवल बैकएंड वातावरण में सुरक्षित हैं, ब्राउज़र बंडल में कभी प्रदर्शित नहीं होतीं।',
 
   confirmationNoticeTitle: 'किसान पुष्टि सुरक्षा तंत्र सक्रिय',
   confirmationNoticeBody: 'सभी मानों के सत्यापन तक गणनाएँ लंबित रहती हैं। किसान पुष्टि के बाद ही सत्यापित परिणाम लॉक होते हैं।',
-  unconfirmedStateBadge: 'पुष्टि प्रतीक्षारत (अपुष्ट)',
-  confirmedStateBadge: 'किसान द्वारा पुष्ट (सत्यापित)',
+  unconfirmedStateBadge: 'पुष्टि प्रतीक्षारत',
+  confirmedStateBadge: 'किसान द्वारा पुष्ट',
 
   regressionTitle: 'अनिवार्य आधारभूत परीक्षण स्थिति',
   regressionDesc: '10 क्विंटल सकल, 20 किग्रा कटौती, ₹2,400 तय दर, ₹200 हम्माली शुल्क, ₹22,500 प्राप्त भुगतान:',
@@ -65,20 +65,47 @@ export const hi: TranslationDictionary = {
   weightDeduction: 'वजन कटौती',
   netWeight: 'शुद्ध वजन',
   ratePerQuintal: 'तय दर प्रति क्विंटल',
-  additionalCharges: 'अतिरिक्त शुल्क (हम्माली)',
+  additionalCharges: 'अतिरिक्त शुल्क / हम्माली',
   receivedPayment: 'प्राप्त भुगतान',
-  expectedPayment: 'देय राशि (अपेक्षित)',
+  expectedPayment: 'अपेक्षित देय राशि',
   differenceAmount: 'अंतर राशि',
   statusShortfall: 'किसान की शेष बकाया राशि',
 
   startVerification: 'सत्यापन शुरू करें',
-  speakPrompt: 'विवरण बोलें (आवाज़)',
+  speakPrompt: 'विवरण बोलें',
   uploadReceipt: 'रसीद फोटो लें',
   uploadAudio: 'ऑडियो नोट अपलोड करें',
   manualEntry: 'सीधे विवरण भरें',
   readyForPhase1: 'सत्यापित — उपयोग के लिए तैयार',
 
   // Footer
-  footerRights: 'सर्वाधिकार सुरक्षित',
-  footerNote: 'भारतीय किसानों के लिए निष्पक्ष मंडी व्यापार और पारदर्शिता का सशक्त साथी।',
+  footerRights: '© 2026 पंटासाक्षी — निष्पक्ष मंडी व्यापार और पारदर्शी कृषि मंच',
+  footerNote: 'भारतीय किसानों के लिए सटीक डेसिमल गणना और सत्यापित डिजिटल गवाह का सशक्त मंच।',
+
+  // Header and Navigation Badges
+  headerBadge: 'किसान रक्षक',
+  tier1Header: 'प्राथमिक भाषाएँ (पूर्ण समर्थित)',
+  tier2Header: 'दक्षिण भारतीय भाषाएँ (क्षेत्रीय)',
+  tier3Header: 'अन्य आधिकारिक भाषाएँ (8वीं अनुसूची)',
+
+  // Homepage Sections & Badges
+  homeOtherOptions: 'अन्य सुविधाजनक विकल्प',
+  homeOtherOptionsSubtitle: 'अपनी पसंदीदा विधि चुनें — रसीद फोटो, चरणबद्ध प्रविष्टि या न्यूनतम समर्थन मूल्य दरें',
+  badgeVoice: 'आवाज़ से गणना',
+  badgeReceipt: 'रसीद स्कैन',
+  badgeManual: 'चरणबद्ध प्रविष्टि',
+  badgeMsp: 'आधिकारिक न्यूनतम समर्थन मूल्य',
+
+  // Audio Recording & Upload Hub
+  audioPreviewTitle: 'चयनित ऑडियो रिकॉर्डिंग पूर्वावलोकन',
+  audioFilename: 'फ़ाइल का नाम',
+  audioDuration: 'ऑडियो अवधि',
+  audioFileSize: 'फ़ाइल का आकार',
+  extractTransactionButton: 'लेन-देन विवरण निकालें',
+  replaceAudioButton: 'दूसरी ऑडियो फ़ाइल चुनें',
+  backToHomeButton: 'होम पर वापस जाएं',
+  cancelButton: 'रद्द करें',
+  listenToRecording: 'रिकॉर्डिंग सुनें',
+  recordingReady: 'रिकॉर्डिंग तैयार है',
+  startRecordingPrompt: 'लेन-देन विवरण रिकॉर्ड करने के लिए बोलें',
 };

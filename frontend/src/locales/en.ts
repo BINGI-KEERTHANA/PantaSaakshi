@@ -1,7 +1,7 @@
 import { TranslationDictionary } from '../types/localization';
 
 export const en: TranslationDictionary = {
-  appName: 'PantaSaakshi (పంటసాక్షి)',
+  appName: 'PantaSaakshi',
   tagline: "Farmer's Agricultural Sales Witness — Deterministic Paisa-to-Paisa Transparency",
   languageSelect: 'Change Language',
   telugu: 'Telugu (Default)',
@@ -31,15 +31,15 @@ export const en: TranslationDictionary = {
   heroChooseRecordingButton: 'Choose Audio File',
 
   // Three Core Feature Cards
-  cardReceiptTitle: 'Receipt Photo (Scan Receipt)',
+  cardReceiptTitle: 'Receipt Photo',
   cardReceiptSubtitle: 'Photograph your handwritten or printed mandi receipt. Extracts weights, prices, and deductions accurately.',
   cardReceiptAction: 'Scan Receipt',
 
-  cardManualTitle: 'Enter Details (Step-by-Step)',
+  cardManualTitle: 'Enter Details',
   cardManualSubtitle: 'Enter your gross weight, quintal rate, tare deduction, and mandi charges step-by-step.',
   cardManualAction: 'Enter Details',
 
-  cardMspTitle: 'Official MSP Rate (Check Benchmark)',
+  cardMspTitle: 'Official MSP Rate',
   cardMspSubtitle: 'Compare your private mandi sale price against Government of India Minimum Support Price (MSP) benchmarks.',
   cardMspAction: 'Check Official MSP',
 
@@ -79,6 +79,33 @@ export const en: TranslationDictionary = {
   readyForPhase1: 'Phase 0 Verified — Ready for Phase 1',
 
   // Footer
-  footerRights: '© 2026 PantaSaakshi (పంటసాక్షి) — Google Gemini 4 Sprints Hyderabad',
-  footerNote: 'Empowering Indian farmers with deterministic Decimal calculations and verified digital witness evidence.',
+  footerRights: '© 2026 PantaSaakshi — Fair Mandi Verification & Transparent Agricultural Trade',
+  footerNote: 'Empowering Indian farmers with verified digital witness evidence and deterministic Decimal calculations.',
+
+  // Header and Navigation Badges
+  headerBadge: "Farmer's Guardian",
+  tier1Header: 'Primary Languages (Fully Tested)',
+  tier2Header: 'South Indian Languages (Regional Fallback)',
+  tier3Header: 'Other Official Languages (8th Schedule)',
+
+  // Homepage Sections & Badges
+  homeOtherOptions: 'Other Convenient Options',
+  homeOtherOptionsSubtitle: 'Choose your preferred verification method — receipt photo, step-by-step manual entry, or MSP reference rates',
+  badgeVoice: 'Voice Calculation',
+  badgeReceipt: 'Receipt Scan',
+  badgeManual: 'Guided Entry',
+  badgeMsp: 'Official MSP Rates',
+
+  // Audio Recording & Upload Hub
+  audioPreviewTitle: 'Selected Audio Recording Preview',
+  audioFilename: 'File Name',
+  audioDuration: 'Audio Duration',
+  audioFileSize: 'File Size',
+  extractTransactionButton: 'Extract Transaction Details',
+  replaceAudioButton: 'Replace Audio File',
+  backToHomeButton: 'Back to Home',
+  cancelButton: 'Cancel',
+  listenToRecording: 'Listen to Recording',
+  recordingReady: 'Recording Ready',
+  startRecordingPrompt: 'Speak aloud to record your transaction details',
 };

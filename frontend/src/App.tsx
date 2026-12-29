@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocalization } from './locales';
 import { Header, NavDestination } from './components/Header';
 import { HomePage } from './components/HomePage';
@@ -21,6 +21,8 @@ export const App: React.FC = () => {
   const [activeNav, setActiveNav] = useState<NavDestination>('home');
   const [activeWorkflow, setActiveWorkflow] = useState<WorkflowStep>('none');
   const [isVoiceActive, setIsVoiceActive] = useState<boolean>(false);
+  const [voiceInitialFile, setVoiceInitialFile] = useState<File | null>(null);
+  const [voiceInitialMode, setVoiceInitialMode] = useState<'record' | 'upload'>('record');
 
   // Shared Transaction State
   const [extractedFields, setExtractedFields] = useState<ExtractedTransactionFields | null>(null);
@@ -35,14 +37,23 @@ export const App: React.FC = () => {
     agreedRate?: string | number;
   } | null>(null);
 
+  // Invariant: Reset scroll position on any page navigation or workflow change
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeNav, activeWorkflow, isVoiceActive]);
+
   const handleNavigate = (destination: NavDestination) => {
     setActiveNav(destination);
     setIsVoiceActive(false);
+    setVoiceInitialFile(null);
     setActiveWorkflow('none');
+    setMspPrefill(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleStartVoice = () => {
+  const handleStartVoice = (file?: File, mode: 'record' | 'upload' = 'record') => {
+    setVoiceInitialFile(file || null);
+    setVoiceInitialMode(file ? 'upload' : mode);
     setIsVoiceActive(true);
     setActiveWorkflow('none');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -56,6 +67,7 @@ export const App: React.FC = () => {
     setExtractedFields(fields);
     setClarificationQuestions(questions || []);
     setIsVoiceActive(false);
+    setVoiceInitialFile(null);
     setActiveWorkflow('review');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -85,6 +97,25 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleEditTransaction = () => {
+    if (verifiedFields) {
+      setExtractedFields({
+        crop_name: verifiedFields.crop_name,
+        gross_weight: verifiedFields.gross_weight,
+        gross_weight_unit: verifiedFields.gross_weight_unit,
+        kg_per_bag: verifiedFields.kg_per_bag,
+        weight_deduction: verifiedFields.weight_deduction,
+        weight_deduction_unit: verifiedFields.weight_deduction_unit,
+        agreed_rate: verifiedFields.agreed_rate,
+        rate_unit: verifiedFields.rate_unit,
+        additional_charges: verifiedFields.additional_charges,
+        received_payment: verifiedFields.received_payment,
+      });
+    }
+    setActiveWorkflow('review');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleCompareMsp = (cropName: string, netWeightQuintals: string | number, agreedRate: string | number) => {
     setMspPrefill({
       crop: cropName,
@@ -104,6 +135,7 @@ export const App: React.FC = () => {
     setVerifiedFields(null);
     setMspPrefill(null);
     setIsVoiceActive(false);
+    setVoiceInitialFile(null);
     setActiveWorkflow('none');
     setActiveNav('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -119,7 +151,7 @@ export const App: React.FC = () => {
       />
 
       {/* 2. Full-Width Responsive Main Container using 95% Desktop Width */}
-      <main className="flex-1 w-[95%] max-w-[1840px] mx-auto px-2 sm:px-4 py-6 sm:py-8 pb-28 sm:pb-16">
+      <main className="flex-1 w-[95%] max-w-[1840px] mx-auto px-2 sm:px-4 py-6 sm:py-8 pb-32 sm:pb-28">
 
         {/* Active Workflow Views: Transaction Review & Payment Result */}
         {activeWorkflow === 'review' && extractedFields && (
@@ -129,6 +161,10 @@ export const App: React.FC = () => {
             initialFields={extractedFields}
             clarificationQuestions={clarificationQuestions}
             onBack={() => setActiveWorkflow('none')}
+            onBackToHome={() => {
+              setActiveWorkflow('none');
+              handleNavigate('home');
+            }}
             onVerified={handleVerified}
           />
         )}
@@ -140,6 +176,7 @@ export const App: React.FC = () => {
             result={calculationResult}
             verifiedFields={verifiedFields}
             onBackToHome={() => handleNavigate('home')}
+            onEditTransaction={handleEditTransaction}
             onNewTransaction={handleStartNewTransaction}
             onCompareMsp={handleCompareMsp}
           />
@@ -150,23 +187,34 @@ export const App: React.FC = () => {
           <>
             {activeNav === 'home' && (
               <div className="space-y-8">
-                {/* Voice Workflow Modal / Focused Panel if triggered */}
-                {isVoiceActive && (
-                  <div className="mb-8 animate-fadeIn">
+                {/* Voice Workflow Focused Panel without duplicate Homepage underneath */}
+                {isVoiceActive ? (
+                  <div className="animate-fadeIn">
                     <VoiceWorkflow
                       t={loc.t}
                       uiLanguage={loc.lang}
+                      initialFile={voiceInitialFile}
+                      initialMode={voiceInitialMode}
                       onSuccess={handleVoiceExtractionSuccess}
-                      onCancel={() => setIsVoiceActive(false)}
+                      onCancel={() => {
+                        setIsVoiceActive(false);
+                        setVoiceInitialFile(null);
+                      }}
+                      onBackToHome={() => {
+                        setIsVoiceActive(false);
+                        setVoiceInitialFile(null);
+                        handleNavigate('home');
+                      }}
                     />
                   </div>
+                ) : (
+                  <HomePage
+                    t={loc.t}
+                    uiLanguage={loc.lang}
+                    onNavigate={handleNavigate}
+                    onStartVoice={handleStartVoice}
+                  />
                 )}
-
-                <HomePage
-                  t={loc.t}
-                  onNavigate={handleNavigate}
-                  onStartVoice={handleStartVoice}
-                />
               </div>
             )}
 
@@ -204,7 +252,7 @@ export const App: React.FC = () => {
       </main>
 
       {/* 3. Farmer-Friendly Simple Footer */}
-      <footer className="bg-white border-t-2 border-parrot/40 py-6 text-center text-xs sm:text-sm text-contrast-muted mt-auto">
+      <footer className="bg-white border-t-2 border-parrot/40 pt-6 pb-24 sm:pb-12 text-center text-xs sm:text-sm text-contrast-muted mt-auto">
         <div className="w-[95%] max-w-[1840px] mx-auto px-4 space-y-1.5">
           <p className="font-extrabold text-contrast">
             {loc.t.footerRights}

@@ -91,6 +91,113 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
+  // Helper for 3-language UI localization
+  const getLoc = (teStr: string, enStr: string, hiStr?: string) => {
+    if (uiLanguage === 'hi') return hiStr || enStr;
+    if (uiLanguage === 'en') return enStr;
+    return teStr;
+  };
+
+  // Safe Markdown parser for bold (**bold**), italic (*italic*), and lists (- / * / •) without dangerouslySetInnerHTML
+  const renderSafeMarkdown = (content: string): React.ReactNode => {
+    if (!content) return null;
+
+    const parseInline = (str: string): React.ReactNode[] => {
+      const parts: React.ReactNode[] = [];
+      let remaining = str;
+      let keyIdx = 0;
+
+      while (remaining.length > 0) {
+        // Check for **bold**
+        const boldMatch = remaining.match(/^(.*?)\*\*(.+?)\*\*(.*)$/);
+        if (boldMatch) {
+          if (boldMatch[1]) {
+            parts.push(...parseInline(boldMatch[1]));
+          }
+          parts.push(
+            <strong key={`b-${keyIdx++}`} className="font-extrabold">
+              {boldMatch[2]}
+            </strong>
+          );
+          remaining = boldMatch[3];
+          continue;
+        }
+
+        // Check for *italic*
+        const italicMatch = remaining.match(/^(.*?)\*(.+?)\*(.*)$/);
+        if (italicMatch) {
+          if (italicMatch[1]) {
+            parts.push(italicMatch[1]);
+          }
+          parts.push(
+            <em key={`it-${keyIdx++}`} className="italic">
+              {italicMatch[2]}
+            </em>
+          );
+          remaining = italicMatch[3];
+          continue;
+        }
+
+        parts.push(remaining);
+        break;
+      }
+
+      return parts;
+    };
+
+    const lines = content.split('\n');
+    const elements: React.ReactNode[] = [];
+    let currentList: React.ReactNode[] = [];
+    let inList = false;
+
+    lines.forEach((line, idx) => {
+      const trimmed = line.trim();
+
+      // Check for list item: starts with "- ", "* ", "• "
+      if (/^[-*•]\s+/.test(trimmed)) {
+        inList = true;
+        const itemText = trimmed.replace(/^[-*•]\s+/, '');
+        currentList.push(
+          <li key={`li-${idx}`} className="ml-3 list-disc">
+            {parseInline(itemText)}
+          </li>
+        );
+        return;
+      }
+
+      // If we were in a list and this line is not a list item
+      if (inList) {
+        elements.push(
+          <ul key={`ul-${idx}`} className="space-y-1 my-1">
+            {currentList}
+          </ul>
+        );
+        currentList = [];
+        inList = false;
+      }
+
+      if (trimmed === '') {
+        elements.push(<div key={`empty-${idx}`} className="h-1.5" />);
+      } else {
+        elements.push(
+          <p key={`p-${idx}`} className="leading-relaxed">
+            {parseInline(line)}
+          </p>
+        );
+      }
+    });
+
+    if (inList && currentList.length > 0) {
+      elements.push(
+        <ul key="ul-last" className="space-y-1 my-1">
+          {currentList}
+        </ul>
+      );
+    }
+
+    return <div className="space-y-1">{elements}</div>;
+  };
+
   // Start Voice Recording
   const handleStartRecording = async () => {
     try {
@@ -121,9 +228,11 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
     } catch (err) {
       console.warn('Microphone error:', err);
       alert(
-        uiLanguage === 'te'
-          ? 'మైక్రోఫోన్ అనుమతి లభించలేదు. దయచేసి ప్రశ్నను టైప్ చేయండి.'
-          : 'Microphone permission not granted. Please type your question.'
+        getLoc(
+          'మైక్రోఫోన్ అనుమతి లభించలేదు. దయచేసి ప్రశ్నను టైప్ చేయండి.',
+          'Microphone permission not granted. Please type your question.',
+          'माइक्रोफ़ोन की अनुमति नहीं मिली। कृपया अपना प्रश्न टाइप करें।'
+        )
       );
     }
   };
@@ -149,7 +258,7 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
       const userMsg: ChatMessage = {
         id: userMsgId,
         role: 'user',
-        text: uiLanguage === 'te' ? '🎤 వాయిస్ ప్రశ్న (Voice Note)...' : '🎤 Voice Note...',
+        text: getLoc('🎤 వాయిస్ ప్రశ్న...', '🎤 Voice Note...', '🎤 वॉयस प्रश्न...'),
         timestamp: new Date(),
         isVoiceInput: true,
       };
@@ -189,7 +298,7 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
         const errMsg: ChatMessage = {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
-          text: err.message || (uiLanguage === 'te' ? 'క్షమించండి, ప్రశ్న ప్రాసెస్ చేయలేకపోయాను. దయచేసి మళ్ళీ ప్రయత్నించండి.' : 'Sorry, could not process question. Please try again.'),
+          text: err.message || getLoc('క్షమించండి, ప్రశ్న ప్రాసెస్ చేయలేకపోయాను. దయచేసి మళ్ళీ ప్రయత్నించండి.', 'Sorry, could not process question. Please try again.', 'क्षमा करें, प्रश्न संसाधित नहीं हो सका। कृपया पुनः प्रयास करें।'),
           timestamp: new Date(),
         };
         setMessages((prev) => [...prev, errMsg]);
@@ -264,7 +373,7 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
       const errMsg: ChatMessage = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        text: err.message || (uiLanguage === 'te' ? 'ప్రశ్న విశ్లేషణ విఫలమైంది. దయచేసి మళ్ళీ ప్రయత్నించండి.' : 'Analysis failed. Please try again.'),
+        text: err.message || getLoc('ప్రశ్న విశ్లేషణ విఫలమైంది. దయచేసి మళ్ళీ ప్రయత్నించండి.', 'Analysis failed. Please try again.', 'विश्लेषण विफल रहा। कृपया पुनः प्रयास करें।'),
         timestamp: new Date(),
       };
       setMessages((prev) => [...prev, errMsg]);
@@ -329,9 +438,10 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
         playAudioPayload(msg.id, audioResp.audio_base64, audioResp.audio_mime_type);
       } catch (err: any) {
         console.warn('Audio token retrieval failed, falling back to text-to-speech request:', err);
-        // Fallback: request speech synthesis directly for this answer text
+        // Fallback: request speech synthesis directly for this answer text in the farmer's active language
         try {
-          const ttsResp = await api.requestSpeechForText(msg.text, uiLanguage);
+          const ttsLang = uiLanguage || msg.detectedLanguage || 'te';
+          const ttsResp = await api.requestSpeechForText(msg.text, ttsLang);
           if (ttsResp.audio_base64 && ttsResp.audio_mime_type) {
             setMessages((prev) => prev.map((m) => m.id === msg.id ? { 
               ...m, 
@@ -347,17 +457,18 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
           setMessages((prev) => prev.map((m) => m.id === msg.id ? { 
             ...m, 
             audioLoading: false, 
-            audioError: uiLanguage === 'te' ? 'ఆడియో అందుబాటులో లేదు' : 'Audio unavailable' 
+            audioError: getLoc('ఆడియో అందుబాటులో లేదు', 'Audio unavailable', 'ऑडियो उपलब्ध नहीं है')
           } : m));
         }
       }
       return;
     }
 
-    // 3. If no audio token yet, request speech for this text
+    // 3. If no audio token yet, request speech for this text in the farmer's active language
     setMessages((prev) => prev.map((m) => m.id === msg.id ? { ...m, audioLoading: true, audioError: null } : m));
     try {
-      const ttsResp = await api.requestSpeechForText(msg.text, uiLanguage);
+      const ttsLang = uiLanguage || msg.detectedLanguage || 'te';
+      const ttsResp = await api.requestSpeechForText(msg.text, ttsLang);
       if (ttsResp.audio_base64 && ttsResp.audio_mime_type) {
         setMessages((prev) => prev.map((m) => m.id === msg.id ? { 
           ...m, 
@@ -374,7 +485,7 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
       setMessages((prev) => prev.map((m) => m.id === msg.id ? { 
         ...m, 
         audioLoading: false, 
-        audioError: uiLanguage === 'te' ? 'ఆడియో అందుబాటులో లేదు' : 'Audio unavailable' 
+        audioError: getLoc('ఆడియో అందుబాటులో లేదు', 'Audio unavailable', 'ऑडियो उपलब्ध नहीं है')
       } : m));
     }
   };
@@ -394,16 +505,28 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
   // Suggested Questions
   const suggestedQuestions = [
     {
-      label: uiLanguage === 'te' ? '🌾 వరి సాధారణ రకం MSP ఎంత?' : '🌾 Paddy Common MSP?',
-      query: uiLanguage === 'te' ? 'వరి సాధారణ రకం 2026-27 కనీస మద్దతు ధర ఎంత?' : 'What is the MSP rate for Common Paddy KMS 2026-27?',
+      label: getLoc('🌾 వరి సాధారణ రకం MSP ఎంత?', '🌾 Paddy Common MSP?', '🌾 धान (सामान्य) MSP कितना है?'),
+      query: getLoc(
+        'వరి సాధారణ రకం 2026-27 కనీస మద్దతు ధర ఎంత?',
+        'What is the MSP rate for Common Paddy KMS 2026-27?',
+        'धान सामान्य किस्म का 2026-27 न्यूनतम समर्थन मूल्य (MSP) कितना है?'
+      ),
     },
     {
-      label: uiLanguage === 'te' ? '⚖️ 10 క్వింటాళ్లు, 20 కేజీల తరుగు' : '⚖️ 10 qtl, 20kg tare deduction',
-      query: uiLanguage === 'te' ? '10 క్వింటాళ్ల బరువు, 20 కేజీల తరుగు, ₹2400 ధరకు రైతుకు ఎంత రావాలి?' : '10 quintals gross weight with 20 kg deduction at ₹2400 rate, what is the expected payment?',
+      label: getLoc('⚖️ 10 క్వింటాళ్లు, 20 కేజీల తరుగు', '⚖️ 10 qtl, 20kg tare deduction', '⚖️ 10 क्विंटल, 20 किलो कटौती'),
+      query: getLoc(
+        '10 క్వింటాళ్ల బరువు, 20 కేజీల తరుగు, ₹2400 ధరకు రైతుకు ఎంత రావాలి?',
+        '10 quintals gross weight with 20 kg deduction at ₹2400 rate, what is the expected payment?',
+        '10 क्विंटल कुल वजन, 20 किलो कटौती, ₹2400 दर पर किसान को कितना मिलना चाहिए?'
+      ),
     },
     {
-      label: uiLanguage === 'te' ? '💰 హమాలీ చార్జీల నిబంధనలు' : '💰 Hamali charge rules',
-      query: uiLanguage === 'te' ? 'మండిలో హమాలీ, తూకం చార్జీలు రైతు చెల్లించాలా?' : 'Who bears hamali and weighing charges in the mandi?',
+      label: getLoc('💰 హమాలీ చార్జీల నిబంధనలు', '💰 Hamali charge rules', '💰 हमाली शुल्क के नियम'),
+      query: getLoc(
+        'మండిలో హమాలీ, తూకం చార్జీలు రైతు చెల్లించాలా?',
+        'Who bears hamali and weighing charges in the mandi?',
+        'मंडी में हमाली और तौल शुल्क किसे देना होता है?'
+      ),
     },
   ];
 
@@ -413,12 +536,12 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
 
       {/* Floating Mascot Launch Button (Smiling Paddy Sprout) */}
       {!isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3">
+        <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-2.5 sm:gap-3 pointer-events-none">
           {/* Helpful callout badge on first load */}
           {!hasInteracted && (
-            <div className="hidden sm:flex items-center gap-2 bg-white border-2 border-parrot py-1.5 px-3.5 rounded-full shadow-lg text-xs font-black text-contrast animate-bounce">
+            <div className="pointer-events-auto hidden sm:flex items-center gap-2 bg-white border-2 border-parrot py-1.5 px-3.5 rounded-full shadow-lg text-xs font-black text-contrast animate-bounce">
               <Sparkles className="w-3.5 h-3.5 text-action" />
-              <span>{uiLanguage === 'te' ? 'రైతు మిత్రుడు (Ask AI)' : 'Ask Farmer AI'}</span>
+              <span>{getLoc('రైతు మిత్రుడు AI', 'Ask Farmer AI', 'किसान मित्र AI')}</span>
             </div>
           )}
 
@@ -427,8 +550,8 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
               setIsOpen(true);
               setHasInteracted(true);
             }}
-            className="w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-gradient-to-tr from-action to-[#8BC34A] text-white flex items-center justify-center shadow-2xl border-4 border-white hover:scale-105 active:scale-95 transition-all group focus:outline-none focus:ring-4 focus:ring-parrot"
-            aria-label={uiLanguage === 'te' ? 'రైతు సహాయకుడు' : 'Open Farmer Assistant'}
+            className="pointer-events-auto w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-action to-[#8BC34A] text-white flex items-center justify-center shadow-2xl border-4 border-white hover:scale-105 active:scale-95 transition-all group focus:outline-none focus:ring-4 focus:ring-parrot"
+            aria-label={getLoc('రైతు సహాయకుడు', 'Open Farmer Assistant', 'किसान सहायक खोलें')}
           >
             {/* Friendly Smiling Paddy Sprout SVG Mascot */}
             <svg viewBox="0 0 64 64" className="w-11 h-11 drop-shadow" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -482,11 +605,10 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
               </div>
               <div>
                 <h3 className="font-black text-base text-white leading-tight flex items-center gap-1.5">
-                  <span>{uiLanguage === 'te' ? 'రైతు మిత్రుడు AI' : 'PantaSaakshi AI'}</span>
-                  <span className="text-[10px] bg-parrot text-contrast px-1.5 py-0.5 rounded font-black">2026-27</span>
+                  <span>{getLoc('రైతు మిత్రుడు AI', 'PantaSaakshi AI', 'किसान मित्र AI')}</span>
                 </h3>
                 <p className="text-[11px] text-action-light font-medium">
-                  {uiLanguage === 'te' ? 'అధికారిక MSP & లెక్కల సహాయం' : 'Grounded MSP & Calculation Guard'}
+                  {getLoc('అధికారిక MSP & లెక్కల సహాయం', 'Grounded MSP & Calculation Guard', 'आधिकारिक MSP और गणना सहायता')}
                 </p>
               </div>
             </div>
@@ -496,24 +618,24 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
               <button
                 onClick={handleNewChat}
                 className="p-1.5 rounded-lg text-white hover:bg-white/10 transition-colors"
-                title={uiLanguage === 'te' ? 'కొత్త సంభాషణ' : 'New Chat'}
-                aria-label="New Chat"
+                title={getLoc('కొత్త సంభాషణ', 'New Chat', 'नई बातचीत')}
+                aria-label={getLoc('కొత్త సంభాషణ', 'New Chat', 'नई बातचीत')}
               >
                 <RefreshCw className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setIsOpen(false)}
                 className="p-1.5 rounded-lg text-white hover:bg-white/10 transition-colors hidden sm:block"
-                title={uiLanguage === 'te' ? 'మినిమైజ్' : 'Minimize'}
-                aria-label="Minimize"
+                title={getLoc('మినిమైజ్', 'Minimize', 'छोटा करें')}
+                aria-label={getLoc('మినిమైజ్', 'Minimize', 'छोटा करें')}
               >
                 <Minus className="w-5 h-5" />
               </button>
               <button
                 onClick={() => setIsOpen(false)}
                 className="p-1.5 rounded-lg text-white hover:bg-white/10 transition-colors"
-                title={uiLanguage === 'te' ? 'మూసివేయి' : 'Close'}
-                aria-label="Close"
+                title={getLoc('మూసివేయి', 'Close', 'बंद करें')}
+                aria-label={getLoc('మూసివేయి', 'Close', 'बंद करें')}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -529,19 +651,21 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
                 <div className="flex items-center gap-2.5 text-action font-black text-sm">
                   <Sparkles className="w-5 h-5 text-parrot" />
                   <span>
-                    {uiLanguage === 'te' ? 'నమస్కారం రైతు సోదరా!' : 'Welcome Farmer Friend!'}
+                    {getLoc('నమస్కారం రైతు సోదరా!', 'Welcome Farmer Friend!', 'नमस्ते किसान भाई!')}
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-contrast font-medium leading-relaxed">
-                  {uiLanguage === 'te' 
-                    ? 'మీ పంట మద్దతు ధర (MSP), మండి తరుగు లెక్కలు, లేదా హమాలీ చార్జీల గురించి తెలుగులో అడగండి. మాట్లాడటానికి మైక్రోఫోన్ నొక్కండి.' 
-                    : 'Ask about Official MSP rates, tare deductions, or mandi charges in any language. Tap the mic to speak.'}
+                  {getLoc(
+                    'మీ పంట మద్దతు ధర (MSP), మండి తరుగు లెక్కలు, లేదా హమాలీ చార్జీల గురించి తెలుగులో అడగండి. మాట్లాడటానికి మైక్రోఫోన్ నొక్కండి.',
+                    'Ask about Official MSP rates, tare deductions, or mandi charges in any language. Tap the mic to speak.',
+                    'अपनी फसल के समर्थन मूल्य (MSP), मंडी कटौती या हमाली शुल्क के बारे में पूछें। बोलने के लिए माइक दबाएं।'
+                  )}
                 </p>
 
                 {/* Suggested Questions */}
                 <div className="pt-2 space-y-2">
                   <span className="text-[11px] font-black text-contrast-muted block">
-                    {uiLanguage === 'te' ? 'తరచుగా అడిగే ప్రశ్నలు (Suggested):' : 'Suggested Questions:'}
+                    {getLoc('తరచుగా అడిగే ప్రశ్నలు:', 'Suggested Questions:', 'सुझाए गए प्रश्न:')}
                   </span>
                   <div className="flex flex-col gap-1.5">
                     {suggestedQuestions.map((q, i) => (
@@ -584,29 +708,29 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
                         onClick={() => handleToggleAudio(msg)}
                         disabled={msg.audioLoading}
                         className="p-1 rounded-md hover:bg-action-light text-action transition-colors flex items-center gap-1 text-[11px] font-bold"
-                        title={playingMessageId === msg.id ? 'ఆపండి' : 'వినండి'}
+                        title={playingMessageId === msg.id ? getLoc('ఆపండి', 'Stop', 'रोकें') : getLoc('వినండి', 'Listen', 'सुनें')}
                       >
                         {msg.audioLoading ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : playingMessageId === msg.id ? (
                           <>
                             <VolumeX className="w-3.5 h-3.5 text-red-600" />
-                            <span className="text-red-600">{uiLanguage === 'te' ? 'ఆపండి' : 'Stop'}</span>
+                            <span className="text-red-600">{getLoc('ఆపండి', 'Stop', 'रोकें')}</span>
                           </>
                         ) : (
                           <>
                             <Volume2 className="w-3.5 h-3.5 text-action" />
-                            <span>{msg.audioBase64 ? (uiLanguage === 'te' ? 'మరలా వినండి' : 'Replay') : (uiLanguage === 'te' ? 'వినండి' : 'Listen')}</span>
+                            <span>{msg.audioBase64 ? getLoc('మరలా వినండి', 'Replay', 'फिर से सुनें') : getLoc('వినండి', 'Listen', 'सुनें')}</span>
                           </>
                         )}
                       </button>
                     </div>
                   )}
 
-                  {/* Main Message Text */}
-                  <p className="text-xs sm:text-sm font-medium whitespace-pre-line leading-relaxed">
-                    {msg.text}
-                  </p>
+                  {/* Main Message Text (Rendered with Safe Markdown for bold & lists) */}
+                  <div className="text-xs sm:text-sm font-medium leading-relaxed">
+                    {renderSafeMarkdown(msg.text)}
+                  </div>
 
                   {/* Audio Error if any */}
                   {msg.audioError && (
@@ -618,7 +742,7 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
                     <div className="bg-action-light/60 p-2.5 rounded-xl border border-parrot text-[11px] space-y-1 font-mono text-contrast">
                       <div className="font-bold flex items-center gap-1 text-action">
                         <Scale className="w-3 h-3" />
-                        <span>నికర లెక్కింపు (Python Decimal):</span>
+                        <span>{getLoc('నికర లెక్కింపు:', 'Net Calculation:', 'शुद्ध गणना:')}</span>
                       </div>
                       {Object.entries(msg.calculationSummary).map(([k, v]) => (
                         <div key={k} className="flex justify-between">
@@ -633,7 +757,7 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
                   {msg.clarificationNeeded && (
                     <div className="bg-amber-50 border border-amber-300 text-amber-800 p-2 rounded-xl text-[11px] font-bold flex items-center gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
-                      <span>స్పష్టత అవసరం (Clarification required)</span>
+                      <span>{getLoc('స్పష్టత అవసరం', 'Clarification Required', 'स्पष्टीकरण आवश्यक')}</span>
                     </div>
                   )}
                 </div>
@@ -649,7 +773,7 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
             {isLoading && (
               <div className="flex items-center gap-2 text-action p-2 text-xs font-bold">
                 <Loader2 className="w-4 h-4 animate-spin text-parrot" />
-                <span>{uiLanguage === 'te' ? 'రైతు మిత్రుడు ఆలోచిస్తున్నాడు...' : 'PantaSaakshi is thinking...'}</span>
+                <span>{getLoc('రైతు మిత్రుడు ఆలోచిస్తున్నాడు...', 'Farmer Assistant is thinking...', 'किसान मित्र सोच रहा है...')}</span>
               </div>
             )}
 
@@ -682,14 +806,14 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
                   onClick={handleCancelRecording}
                   className="px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white text-contrast text-xs font-bold hover:bg-gray-100"
                 >
-                  {uiLanguage === 'te' ? 'రద్దు' : 'Cancel'}
+                  {getLoc('రద్దు', 'Cancel', 'रद्द करें')}
                 </button>
                 <button
                   onClick={handleStopAndSubmitRecording}
                   className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-black hover:bg-red-700 flex items-center gap-1"
                 >
                   <Square className="w-3.5 h-3.5" />
-                  <span>{uiLanguage === 'te' ? 'పంపండి' : 'Send'}</span>
+                  <span>{getLoc('పంపండి', 'Send', 'भेजें')}</span>
                 </button>
               </div>
             </div>
@@ -701,8 +825,8 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
               <button
                 onClick={handleStartRecording}
                 className="w-11 h-11 rounded-2xl bg-action-light text-action hover:bg-action hover:text-white border-2 border-parrot flex items-center justify-center transition-all flex-shrink-0"
-                title={uiLanguage === 'te' ? 'మాట్లాడండి' : 'Speak'}
-                aria-label="Record voice question"
+                title={getLoc('మాట్లాడండి', 'Speak', 'बोलें')}
+                aria-label={getLoc('వాయిస్ ప్రశ్న రికార్డ్ చేయండి', 'Record voice question', 'वॉयस प्रश्न रिकॉर्ड करें')}
               >
                 <Mic className="w-5 h-5" />
               </button>
@@ -716,7 +840,7 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
                     handleSendText();
                   }
                 }}
-                placeholder={uiLanguage === 'te' ? 'మీ ప్రశ్నను ఇక్కడ అడగండి...' : 'Ask your question here...'}
+                placeholder={getLoc('మీ ప్రశ్నను ఇక్కడ అడగండి...', 'Ask your question here...', 'अपना प्रश्न यहाँ पूछें...')}
                 className="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-parrot/60 focus:border-action outline-none text-xs sm:text-sm font-bold text-contrast placeholder:text-contrast-subtle"
               />
 
@@ -724,7 +848,7 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
                 onClick={() => handleSendText()}
                 disabled={!inputText.trim() || isLoading}
                 className="w-11 h-11 rounded-2xl bg-action hover:bg-action-hover disabled:opacity-40 text-white flex items-center justify-center transition-all flex-shrink-0"
-                aria-label="Send message"
+                aria-label={getLoc('సందేశం పంపండి', 'Send message', 'संदेश भेजें')}
               >
                 <Send className="w-4 h-4 ml-0.5" />
               </button>
