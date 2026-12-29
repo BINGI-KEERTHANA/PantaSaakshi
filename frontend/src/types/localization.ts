@@ -82,4 +82,31 @@ export interface TranslationDictionary {
   // Footer
   footerRights: string;
   footerNote: string;
+
+  // Header and Navigation Badges
+  headerBadge: string;
+  tier1Header: string;
+  tier2Header: string;
+  tier3Header: string;
+
+  // Homepage Sections & Badges
+  homeOtherOptions: string;
+  homeOtherOptionsSubtitle: string;
+  badgeVoice: string;
+  badgeReceipt: string;
+  badgeManual: string;
+  badgeMsp: string;
+
+  // Audio Recording & Upload Hub
+  audioPreviewTitle: string;
+  audioFilename: string;
+  audioDuration: string;
+  audioFileSize: string;
+  extractTransactionButton: string;
+  replaceAudioButton: string;
+  backToHomeButton: string;
+  cancelButton: string;
+  listenToRecording: string;
+  recordingReady: string;
+  startRecordingPrompt: string;
 }

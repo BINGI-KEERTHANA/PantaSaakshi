@@ -124,6 +124,7 @@ export interface CalculationResponse {
   is_exact_match: boolean;
   verdict_telugu: string;
   verdict_english: string;
+  verdict_hindi?: string | null;
   steps?: CalculationStepBreakdown | null;
   disclaimer: string;
 }
@@ -186,6 +187,7 @@ export interface MSPComparisonResponse {
   value_difference_inr?: string | number | null;
   explanation_telugu: string;
   explanation_english: string;
+  explanation_hindi?: string | null;
   source_url?: string | null;
   pib_release_id?: string | null;
   publication_date?: string | null;

@@ -43,6 +43,7 @@ export const ReceiptView: React.FC<DestinationViewProps> = ({
             onExtractionSuccess(fields, ocrText, questions);
           }
         }}
+        onBackToHome={onBackToHome}
         onCancel={onBackToHome}
       />
     </div>
@@ -68,6 +69,7 @@ export const ManualView: React.FC<DestinationViewProps> = ({
             onManualSubmit(fields);
           }
         }}
+        onBackToHome={onBackToHome}
         onCancel={onBackToHome}
       />
     </div>

@@ -32,7 +32,11 @@ async function handleResponse<T>(res: Response): Promise<T> {
     try {
       data = await res.json();
       if (data && data.detail) {
-        errorDetail = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail);
+        if (typeof data.detail === 'string') {
+          errorDetail = data.detail;
+        } else if (typeof data.detail === 'object') {
+          errorDetail = data.detail.message_te || data.detail.message_hi || data.detail.message_en || data.detail.error || 'API request failed';
+        }
       }
     } catch {
       errorDetail = await res.text().catch(() => res.statusText);
@@ -109,7 +113,10 @@ export const api = {
    */
   async extractVoice(file: File | Blob, uiLanguage: string = 'te'): Promise<MultimodalExtractionResponse> {
     const formData = new FormData();
-    formData.append('file', file, file instanceof File ? file.name : 'voice_recording.wav');
+    const mime = file.type || '';
+    const ext = mime.includes('ogg') ? 'ogg' : mime.includes('webm') ? 'webm' : mime.includes('wav') ? 'wav' : 'webm';
+    const filename = file instanceof File ? file.name : `voice_recording.${ext}`;
+    formData.append('file', file, filename);
 
     const res = await fetch(`${API_BASE}/voice/extract?ui_language=${encodeURIComponent(uiLanguage)}`, {
       method: 'POST',
