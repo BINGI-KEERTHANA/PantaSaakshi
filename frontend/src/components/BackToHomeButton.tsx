@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Home } from 'lucide-react';
+import { ConfirmationModal } from './ConfirmationModal';
 
 export interface BackToHomeButtonProps {
   onBackToHome: () => void;
@@ -20,6 +21,8 @@ export const BackToHomeButton: React.FC<BackToHomeButtonProps> = ({
   className = '',
   label,
 }) => {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
   const getDefaultLabel = () => {
     if (label) return label;
     if (uiLanguage === 'hi') return 'होम पर वापस जाएं';
@@ -38,17 +41,7 @@ export const BackToHomeButton: React.FC<BackToHomeButtonProps> = ({
     return 'సేవ్ చేయని వివరాలు లేదా మీడియా తొలగించబడతాయి. మీరు ఖచ్చితంగా హోమ్‌కి తిరిగి వెళ్లాలనుకుంటున్నారా?';
   };
 
-  const handleClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (hasUnsavedChanges) {
-      const confirmed = window.confirm(getDefaultWarning());
-      if (!confirmed) {
-        return;
-      }
-    }
-
+  const handleProceed = () => {
     if (onBeforeNavigate) {
       try {
         onBeforeNavigate();
@@ -56,20 +49,46 @@ export const BackToHomeButton: React.FC<BackToHomeButtonProps> = ({
         console.warn('Error during onBeforeNavigate cleanup:', err);
       }
     }
-
     onBackToHome();
   };
 
+  const handleClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (hasUnsavedChanges) {
+      setIsModalOpen(true);
+      return;
+    }
+
+    handleProceed();
+  };
+
+  const handleConfirmModal = () => {
+    setIsModalOpen(false);
+    handleProceed();
+  };
+
   return (
-    <button
-      type="button"
-      onClick={handleClick}
-      className={`touch-target px-3.5 py-2 rounded-xl border-2 border-parrot/60 bg-cream hover:bg-action-light text-contrast font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-all shadow-sm flex-shrink-0 active:scale-95 ${className}`}
-      title={getDefaultLabel()}
-      aria-label={getDefaultLabel()}
-    >
-      <Home className="w-4 h-4 text-action flex-shrink-0" />
-      <span>{getDefaultLabel()}</span>
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={handleClick}
+        className={`touch-target px-3.5 py-2 rounded-xl border-2 border-parrot/60 bg-cream hover:bg-action-light text-contrast font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-all shadow-sm flex-shrink-0 active:scale-95 ${className}`}
+        title={getDefaultLabel()}
+        aria-label={getDefaultLabel()}
+      >
+        <Home className="w-4 h-4 text-action flex-shrink-0" />
+        <span>{getDefaultLabel()}</span>
+      </button>
+
+      <ConfirmationModal
+        isOpen={isModalOpen}
+        onConfirm={handleConfirmModal}
+        onCancel={() => setIsModalOpen(false)}
+        message={getDefaultWarning()}
+        uiLanguage={uiLanguage}
+      />
+    </>
   );
 };

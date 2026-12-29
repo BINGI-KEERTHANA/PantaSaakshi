@@ -22,6 +22,7 @@ class AudioRetrievalRequest(BaseModel):
 
 class AssistantResponse(BaseModel):
     answer_text: str = Field(..., description="Conversational reply in detected language")
+    transcribed_question: Optional[str] = Field(None, description="Verbatim transcription of the farmer's voice question")
     detected_language: str = Field(..., description="ISO language code of question")
     language_name: str = Field(..., description="Human-readable language name")
     session_id: str = Field(..., description="Active session ID for follow-ups")

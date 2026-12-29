@@ -3,6 +3,7 @@ import logging
 import re
 from decimal import Decimal
 from typing import Optional, List, Dict, Any, Tuple, Callable
+from fastapi import HTTPException
 from ..core.config import settings
 from ..core.languages import LANGUAGE_REGISTRY
 from ..core.media_validator import validate_audio_media, validate_audio_duration
@@ -207,9 +208,9 @@ class AssistantService:
 
         agreed_rate = Decimal(rate_match.group(2) if rate_match.group(2) else rate_match.group(1))
 
-        received_match = re.search(r"(ఇచ్చారు|వచ్చింది|paid|received|చేతికి|నాకు)\s*(రూ\.?)?\s*(\d+(\.\d+)?)", norm_text, re.I)
+        received_match = re.search(r"(ఇచ్చారు|వచ్చింది|paid|received|చేతికి|నాకు|అడ్వాన్స్|అడ్వాన్సు|advance|ముందస్తు)\s*(రూ\.?)?\s*(\d+(\.\d+)?)", norm_text, re.I)
         if not received_match:
-            received_match = re.search(r"(\d+(\.\d+)?)\s*(రూపాయలు\s*ఇచ్చారు|రూపాయలు\s*చేతికి)", norm_text, re.I)
+            received_match = re.search(r"(\d+(\.\d+)?)\s*(రూపాయలు\s*ఇచ్చారు|రూపాయలు\s*చేతికి|రూపాయల\s*అడ్వాన్స్|అడ్వాన్స్|advance)", norm_text, re.I)
         received_payment = Decimal(received_match.group(3) if received_match.group(3) else received_match.group(1)) if received_match else None
 
         # Deduction matching with unit awareness
@@ -526,6 +527,12 @@ class AssistantService:
         else:
             transcribed_question = await self._transcribe_voice_note(audio_bytes, mime_type)
 
+        if not transcribed_question or not transcribed_question.strip():
+            raise HTTPException(
+                status_code=422,
+                detail="AUDIO_EMPTY_TRANSCRIPT: No clear speech or words could be transcribed from the recorded audio.",
+            )
+
         # Voice queries automatically request natural audio reply
         text_req = TextQuestionRequest(
             question=transcribed_question,
@@ -534,7 +541,9 @@ class AssistantService:
             generate_audio=True,
         )
 
-        return await self.ask_text(text_req)
+        resp = await self.ask_text(text_req)
+        resp.transcribed_question = transcribed_question
+        return resp
 
     async def retrieve_cached_or_generate_audio(self, audio_token: str) -> AudioRetrievalResponse:
         """

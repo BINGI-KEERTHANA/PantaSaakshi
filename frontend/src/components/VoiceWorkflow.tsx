@@ -63,6 +63,7 @@ export const VoiceWorkflow: React.FC<VoiceWorkflowProps> = ({
   const [extractedResult, setExtractedResult] = useState<MultimodalExtractionResponse | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<any>(null);
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
@@ -98,10 +99,23 @@ export const VoiceWorkflow: React.FC<VoiceWorkflowProps> = ({
     }
   }, [initialFile]);
 
-  // Clean up audio URL and timer on unmount
+  // Clean up timer and media stream on unmount
   useEffect(() => {
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+    };
+  }, []);
+
+  // Clean up audio URL when changed
+  useEffect(() => {
+    return () => {
       if (audioUrl) URL.revokeObjectURL(audioUrl);
     };
   }, [audioUrl]);
@@ -113,6 +127,10 @@ export const VoiceWorkflow: React.FC<VoiceWorkflowProps> = ({
       try {
         mediaRecorderRef.current.stop();
       } catch (_) {}
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
     }
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -143,9 +161,17 @@ export const VoiceWorkflow: React.FC<VoiceWorkflowProps> = ({
     setExtractedResult(null);
     audioChunksRef.current = [];
 
+    // Stop any existing tracks before requesting a fresh stream
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
       startVisualization(stream);
+
       const mimeType = MediaRecorder.isTypeSupported('audio/webm')
         ? 'audio/webm'
         : MediaRecorder.isTypeSupported('audio/ogg')
@@ -161,9 +187,24 @@ export const VoiceWorkflow: React.FC<VoiceWorkflowProps> = ({
         }
       };
 
+      recorder.onerror = (event) => {
+        console.warn('MediaRecorder error event:', event);
+      };
+
+      // Handle unexpected track ending
+      stream.getAudioTracks().forEach((track) => {
+        track.onended = () => {
+          console.warn('Microphone audio track ended unexpectedly');
+          if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+            mediaRecorderRef.current.stop();
+            setIsRecording(false);
+          }
+        };
+      });
+
       recorder.onstop = () => {
         stopVisualization();
-        const type = recorder.mimeType || 'audio/wav';
+        const type = recorder.mimeType || 'audio/webm';
         const blob = new Blob(audioChunksRef.current, { type });
         setAudioBlob(blob);
         setAudioFileName(
@@ -174,22 +215,38 @@ export const VoiceWorkflow: React.FC<VoiceWorkflowProps> = ({
         setAudioFileSize(blob.size);
         const url = URL.createObjectURL(blob);
         setAudioUrl(url);
-        stream.getTracks().forEach((track) => track.stop());
+
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach((track) => track.stop());
+          streamRef.current = null;
+        }
 
         const probe = new Audio(url);
         probe.onloadedmetadata = () => {
-          if (!isNaN(probe.duration) && isFinite(probe.duration)) {
+          if (!isNaN(probe.duration) && isFinite(probe.duration) && probe.duration > 0) {
             setAudioDuration(probe.duration);
           }
         };
       };
 
-      recorder.start(100);
+      recorder.start(250);
       setIsRecording(true);
       setRecordingSeconds(0);
 
       timerRef.current = setInterval(() => {
-        setRecordingSeconds((prev) => prev + 1);
+        setRecordingSeconds((prev) => {
+          if (prev + 1 >= 60) {
+            // Auto-stop at 60 seconds (backend maximum allowed duration)
+            setTimeout(() => {
+              if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+                mediaRecorderRef.current.stop();
+                setIsRecording(false);
+              }
+            }, 0);
+            return 60;
+          }
+          return prev + 1;
+        });
       }, 1000);
     } catch (err: any) {
       console.warn('MediaRecorder error or permission denied:', err);
@@ -214,6 +271,10 @@ export const VoiceWorkflow: React.FC<VoiceWorkflowProps> = ({
         timerRef.current = null;
       }
     }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
   };
 
   // Cancel current recording
@@ -222,6 +283,10 @@ export const VoiceWorkflow: React.FC<VoiceWorkflowProps> = ({
     if (mediaRecorderRef.current && isRecording) {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
     }
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -235,6 +300,7 @@ export const VoiceWorkflow: React.FC<VoiceWorkflowProps> = ({
     setRecordingSeconds(0);
     setAudioDuration(0);
     setCurrentTime(0);
+    audioChunksRef.current = [];
     setErrorMsg(null);
   };
 

@@ -418,6 +418,41 @@ def test_api_voice_question_endpoint():
     assert data["audio_available"] is True
     assert data["audio_token"] is not None
     assert "₹2,441.00" in data["answer_text"]
+    assert data["transcribed_question"] == "వరి ధర ఎంత?"
+
+    # Verify Hindi voice question returns transcribed_question
+    assistant_service.set_mock_transcriber(lambda b, m: "धान का समर्थन मूल्य क्या है?")
+    assistant_service.set_mock_llm_completer(lambda q, hist, ctx: "धान सामान्य का MSP ₹2,441.00 है।")
+    resp_hi = client.post(
+        "/api/assistant/voice-question",
+        data={"ui_language": "hi"},
+        files={"audio_file": ("test.wav", synthetic_wav, "audio/wav")},
+    )
+    assert resp_hi.status_code == 200
+    data_hi = resp_hi.json()
+    assert data_hi["transcribed_question"] == "धान का समर्थन मूल्य क्या है?"
+
+    # Verify English voice question returns transcribed_question
+    assistant_service.set_mock_transcriber(lambda b, m: "What is the MSP of paddy?")
+    assistant_service.set_mock_llm_completer(lambda q, hist, ctx: "The MSP for common paddy is ₹2,441.00.")
+    resp_en = client.post(
+        "/api/assistant/voice-question",
+        data={"ui_language": "en"},
+        files={"audio_file": ("test.wav", synthetic_wav, "audio/wav")},
+    )
+    assert resp_en.status_code == 200
+    data_en = resp_en.json()
+    assert data_en["transcribed_question"] == "What is the MSP of paddy?"
+
+    # Verify empty speech returns 422
+    assistant_service.set_mock_transcriber(lambda b, m: "   ")
+    resp_empty = client.post(
+        "/api/assistant/voice-question",
+        data={"ui_language": "te"},
+        files={"audio_file": ("test.wav", synthetic_wav, "audio/wav")},
+    )
+    assert resp_empty.status_code == 422
+    assert "AUDIO_EMPTY_TRANSCRIPT" in resp_empty.json()["detail"]
 
 
 def test_api_audio_retrieval_endpoint():

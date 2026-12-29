@@ -204,6 +204,7 @@ export interface AudioRetrievalResponse {
 
 export interface AssistantResponse {
   answer_text: string;
+  transcribed_question?: string | null;
   detected_language: string;
   language_name: string;
   session_id: string;

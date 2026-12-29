@@ -23,6 +23,8 @@ export interface ChatMessage {
   text: string;
   timestamp: Date;
   isVoiceInput?: boolean;
+  isTranscribing?: boolean;
+  transcriptionError?: boolean;
   audioToken?: string | null;
   audioBase64?: string | null;
   audioMimeType?: string | null;
@@ -55,6 +57,7 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [recordingSeconds, setRecordingSeconds] = useState<number>(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recordingTimerRef = useRef<any>(null);
 
@@ -77,6 +80,10 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
   useEffect(() => {
     return () => {
       if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
       stopVisualization();
       if (audioElementRef.current) {
         audioElementRef.current.pause();
@@ -201,12 +208,36 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
   // Start Voice Recording
   const handleStartRecording = async () => {
     try {
+      // Actively stop any previous stream tracks to prevent hardware lock
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+      }
+
       audioChunksRef.current = [];
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
       startVisualization(stream);
 
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm') 
+      // Listen for stream or track termination from browser
+      stream.getTracks().forEach((track) => {
+        track.onended = () => {
+          if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+            mediaRecorderRef.current.stop();
+          }
+        };
+      });
+
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm')
         ? 'audio/webm' 
+        : MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')
+        ? 'audio/ogg;codecs=opus'
         : MediaRecorder.isTypeSupported('audio/ogg') 
         ? 'audio/ogg' 
         : '';
@@ -215,25 +246,40 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+        if (e.data && e.data.size > 0) audioChunksRef.current.push(e.data);
       };
 
-      recorder.start(100);
+      recorder.onerror = (e) => {
+        console.warn('Assistant MediaRecorder error:', e);
+      };
+
+      // 250ms timeslice chunking avoids micro-chunk buffer pressure
+      recorder.start(250);
       setIsRecording(true);
       setRecordingSeconds(0);
 
+      const startTime = Date.now();
       recordingTimerRef.current = setInterval(() => {
-        setRecordingSeconds((prev) => prev + 1);
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        setRecordingSeconds(elapsed);
+        // Automatic stop guard at 60 seconds (backend maximum)
+        if (elapsed >= 60) {
+          handleStopAndSubmitRecording();
+        }
       }, 1000);
     } catch (err) {
       console.warn('Microphone error:', err);
-      alert(
-        getLoc(
-          'మైక్రోఫోన్ అనుమతి లభించలేదు. దయచేసి ప్రశ్నను టైప్ చేయండి.',
-          'Microphone permission not granted. Please type your question.',
-          'माइक्रोफ़ोन की अनुमति नहीं मिली। कृपया अपना प्रश्न टाइप करें।'
-        )
-      );
+      const micErrMsg: ChatMessage = {
+        id: Date.now().toString(),
+        role: 'assistant',
+        text: getLoc(
+          'మైక్రోఫోన్ అనుమతి లభించలేదు. దయచేసి బ్రౌజర్ అనుమతులను తనిఖీ చేయండి లేదా ప్రశ్నను టైప్ చేయండి.',
+          'Microphone permission not granted. Please check browser permissions or type your question.',
+          'माइक्रोफ़ोन की अनुमति नहीं मिली। कृपया ब्राउज़र अनुमतियों की जाँच करें या अपना प्रश्न टाइप करें।'
+        ),
+        timestamp: new Date(),
+      };
+      setMessages((prev) => [...prev, micErrMsg]);
     }
   };
 
@@ -247,20 +293,46 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
       recordingTimerRef.current = null;
     }
 
+    const durationSeconds = recordingSeconds;
+
+    // Release microphone tracks immediately
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+
     mediaRecorderRef.current.onstop = async () => {
-      const type = mediaRecorderRef.current?.mimeType || 'audio/wav';
+      const type = mediaRecorderRef.current?.mimeType || 'audio/webm';
       const blob = new Blob(audioChunksRef.current, { type });
       setIsRecording(false);
       setRecordingSeconds(0);
 
-      // Add user voice note message placeholder
+      // Validate minimum duration (at least 1.5s and non-empty payload)
+      if (durationSeconds < 1.5 || blob.size === 0) {
+        const shortAudioMsg: ChatMessage = {
+          id: Date.now().toString(),
+          role: 'assistant',
+          text: getLoc(
+            'ఆడియో చాలా తక్కువగా ఉంది (కనీసం 2 సెకన్లు మాట్లాడండి). దయచేసి మైక్ నొక్కి మళ్ళీ మాట్లాడండి.',
+            'Audio too short (please speak for at least 2 seconds). Please tap the mic and try again.',
+            'ऑडियो बहुत छोटा है (कृपया कम से कम 2 सेकंड बोलें)। कृपया माइक दबाकर पुनः बोलें।'
+          ),
+          timestamp: new Date(),
+          transcriptionError: true,
+        };
+        setMessages((prev) => [...prev, shortAudioMsg]);
+        return;
+      }
+
+      // Add user message in transcribing state
       const userMsgId = Date.now().toString();
       const userMsg: ChatMessage = {
         id: userMsgId,
         role: 'user',
-        text: getLoc('🎤 వాయిస్ ప్రశ్న...', '🎤 Voice Note...', '🎤 वॉयस प्रश्न...'),
+        text: getLoc('🎤 మాటలను గుర్తిస్తోంది...', '🎤 Transcribing speech...', '🎤 आवाज़ पहचानी जा रही है...'),
         timestamp: new Date(),
         isVoiceInput: true,
+        isTranscribing: true,
       };
       setMessages((prev) => [...prev, userMsg]);
       setIsLoading(true);
@@ -268,6 +340,21 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
       try {
         const resp: AssistantResponse = await api.askAssistantVoice(blob, sessionId, uiLanguage);
         if (resp.session_id) setSessionId(resp.session_id);
+
+        const transcribedText = resp.transcribed_question?.trim();
+
+        // Update user message with the verbatim transcribed speech
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === userMsgId
+              ? {
+                  ...m,
+                  text: transcribedText || getLoc('🎤 [వాయిస్ సందేశం]', '🎤 [Voice Note]', '🎤 [वॉयस संदेश]'),
+                  isTranscribing: false,
+                }
+              : m
+          )
+        );
 
         const assistantMsg: ChatMessage = {
           id: (Date.now() + 1).toString(),
@@ -295,17 +382,39 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
         }
       } catch (err: any) {
         setIsLoading(false);
+
+        // Update user message to reflect transcription failure
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === userMsgId
+              ? {
+                  ...m,
+                  text: getLoc('🎤 మాటలు స్పష్టంగా వినబడలేదు', '🎤 Speech not recognized', '🎤 आवाज़ स्पष्ट नहीं थी'),
+                  isTranscribing: false,
+                  transcriptionError: true,
+                }
+              : m
+          )
+        );
+
         const errMsg: ChatMessage = {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
-          text: err.message || getLoc('క్షమించండి, ప్రశ్న ప్రాసెస్ చేయలేకపోయాను. దయచేసి మళ్ళీ ప్రయత్నించండి.', 'Sorry, could not process question. Please try again.', 'क्षमा करें, प्रश्न संसाधित नहीं हो सका। कृपया पुनः प्रयास करें।'),
+          text: getLoc(
+            'క్షమించండి, మీ వాయిస్ స్పష్టంగా నమోదు కాలేదు. దయచేసి మైక్ దగ్గరగా మాట్లాడి మళ్ళీ ప్రయత్నించండి లేదా ప్రశ్నను టైప్ చేయండి.',
+            'Sorry, speech was not clearly recognized. Please speak closer to the mic and try again, or type your question.',
+            'क्षमा करें, आपकी आवाज़ स्पष्ट रूप से पहचानी नहीं गई। कृपया माइक के पास बोलकर पुनः प्रयास करें या प्रश्न टाइप करें।'
+          ),
           timestamp: new Date(),
+          transcriptionError: true,
         };
         setMessages((prev) => [...prev, errMsg]);
       }
     };
 
-    mediaRecorderRef.current.stop();
+    if (mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
+    }
   };
 
   // Cancel Recording
@@ -314,6 +423,10 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
     if (recordingTimerRef.current) {
       clearInterval(recordingTimerRef.current);
       recordingTimerRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
     }
     if (mediaRecorderRef.current && isRecording) {
       mediaRecorderRef.current.stop();
@@ -729,8 +842,28 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
 
                   {/* Main Message Text (Rendered with Safe Markdown for bold & lists) */}
                   <div className="text-xs sm:text-sm font-medium leading-relaxed">
-                    {renderSafeMarkdown(msg.text)}
+                    {msg.isTranscribing ? (
+                      <div className="flex items-center gap-2 text-white/90">
+                        <Loader2 className="w-4 h-4 animate-spin flex-shrink-0" />
+                        <span>{msg.text}</span>
+                      </div>
+                    ) : (
+                      renderSafeMarkdown(msg.text)
+                    )}
                   </div>
+
+                  {/* Transcription Retry Button */}
+                  {msg.transcriptionError && (
+                    <div className="pt-1">
+                      <button
+                        onClick={handleStartRecording}
+                        className="text-xs font-bold px-3 py-1.5 rounded-xl bg-action-light hover:bg-parrot/20 text-action flex items-center gap-1.5 transition-colors border border-parrot shadow-sm"
+                      >
+                        <Mic className="w-3.5 h-3.5 text-action" />
+                        <span>{getLoc('మళ్ళీ మాట్లాడండి', 'Try Speaking Again', 'फिर से बोलें')}</span>
+                      </button>
+                    </div>
+                  )}
 
                   {/* Audio Error if any */}
                   {msg.audioError && (
