@@ -1,11 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ShieldCheck,
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
   HelpCircle,
-  Loader2
+  Loader2,
+  Mic,
+  Square,
+  CheckCircle2,
+  RefreshCw,
+  AlertCircle
 } from 'lucide-react';
 import { TranslationDictionary } from '../types/localization';
 import {
@@ -14,11 +19,13 @@ import {
   CalculationRequest,
   CalculationResponse,
   TransactionValidationResponse,
-  ClarificationQuestion
+  ClarificationQuestion,
+  MultimodalExtractionResponse
 } from '../types/api';
 import { api } from '../services/api';
 import { BackToHomeButton } from './BackToHomeButton';
 import { resolveCropFamilyId, getLocalizedCropName } from '../data/cropFamilies';
+import { useAudioVisualizer } from '../hooks/useAudioVisualizer';
 
 interface TransactionReviewProps {
   t: TranslationDictionary;
@@ -71,6 +78,45 @@ export const TransactionReview: React.FC<TransactionReviewProps> = ({
 
   // Single Farmer Confirmation Gate Checkbox
   const [confirmedByFarmer, setConfirmedByFarmer] = useState<boolean>(false);
+
+  // Voice-based missing details resolution (Phase 8H)
+  const [isRecording, setIsRecording] = useState<boolean>(false);
+  const [recordingSeconds, setRecordingSeconds] = useState<number>(0);
+  const [isVoiceProcessing, setIsVoiceProcessing] = useState<boolean>(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [voiceClarificationResult, setVoiceClarificationResult] = useState<{
+    transcript: string;
+    resolvedFields: string[];
+  } | null>(null);
+
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const timerRef = useRef<any>(null);
+
+  // Real Web Audio visualizer for recording
+  const { audioLevels, startVisualization, stopVisualization } = useAudioVisualizer(12);
+
+  // Clean up recording stream and timer on unmount
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track: MediaStreamTrack) => track.stop());
+        streamRef.current = null;
+      }
+      stopVisualization();
+    };
+  }, [stopVisualization]);
+
+  const formatTime = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
 
   // Validation state
   const [validationResponse, setValidationResponse] = useState<TransactionValidationResponse | null>(null);
@@ -335,6 +381,9 @@ export const TransactionReview: React.FC<TransactionReviewProps> = ({
       additional_charges: { te: 'హమాలీ / ఇతర చార్జీలు', en: 'Hamali & Other Charges', hi: 'हम्माली शुल्क' },
       received_payment: { te: 'అందిన మొత్తం', en: 'Received Payment', hi: 'प्राप्त भुगतान' },
       kg_per_bag: { te: 'బస్తా బరువు', en: 'Weight per Bag', hi: 'प्रति बोरी वजन' },
+      rate_unit: { te: 'ధర యూనిట్', en: 'Rate Unit', hi: 'दर इकाई' },
+      weight_deduction_unit: { te: 'తరుగు యూనిట్', en: 'Deduction Unit', hi: 'कटौती इकाई' },
+      gross_weight_unit: { te: 'బరువు యూనిట్', en: 'Weight Unit', hi: 'वजन इकाई' },
     };
     if (map[clean]) {
       return uiLanguage === 'te' ? map[clean].te : (uiLanguage === 'hi' ? map[clean].hi : map[clean].en);
@@ -371,9 +420,277 @@ export const TransactionReview: React.FC<TransactionReviewProps> = ({
     if (field === 'gross_weight') return grossWeight !== '';
     if (field === 'agreed_rate') return agreedRate !== '';
     if (field === 'crop_name') return cropName.trim() !== '';
+    if (field === 'rate_unit') return Boolean(rateUnit);
+    if (field === 'kg_per_bag') return kgPerBag.trim() !== '';
     return false;
   };
   const activeClarifications = clarificationQuestions.filter((q) => !isFieldResolved(q.field));
+
+  // Determine if any required or clarification fields remain unresolved
+  const hasUnresolvedFields =
+    (validationResponse && validationResponse.missing_fields.length > 0) ||
+    activeClarifications.length > 0 ||
+    grossWeight.trim() === '' ||
+    agreedRate.trim() === '' ||
+    weightDeduction.trim() === '' ||
+    additionalCharges.trim() === '' ||
+    receivedPayment.trim() === '';
+
+  // Start Voice Clarification Recording
+  const handleStartVoiceClarification = async () => {
+    setVoiceError(null);
+    setVoiceClarificationResult(null);
+
+    try {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track: MediaStreamTrack) => track.stop());
+        streamRef.current = null;
+      }
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+
+      audioChunksRef.current = [];
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      startVisualization(stream);
+
+      stream.getTracks().forEach((track) => {
+        track.onended = () => {
+          if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+            mediaRecorderRef.current.stop();
+          }
+        };
+      });
+
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm')
+        ? 'audio/webm'
+        : MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')
+        ? 'audio/ogg;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/ogg')
+        ? 'audio/ogg'
+        : '';
+
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+
+      recorder.onerror = (e) => {
+        console.warn('Voice clarification MediaRecorder error:', e);
+      };
+
+      recorder.start(250);
+      setIsRecording(true);
+      setRecordingSeconds(0);
+
+      const startTime = Date.now();
+      timerRef.current = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        setRecordingSeconds(elapsed);
+        if (elapsed >= 60) {
+          handleStopAndProcessVoiceClarification();
+        }
+      }, 1000);
+    } catch (err: any) {
+      console.warn('Microphone error in voice clarification:', err);
+      setIsRecording(false);
+      setVoiceError(
+        getLoc(
+          'మైక్రోఫోన్ అనుమతి లభించలేదు. దయచేసి బ్రౌజర్ అనుమతులను తనిఖీ చేయండి లేదా కింద ఉన్న ఫారమ్‌లో నమోదు చేయండి.',
+          'Microphone permission not granted. Please check browser permissions or enter details manually below.',
+          'माइक्रोफ़ोन की अनुमति नहीं मिली। कृपया ब्राउज़र अनुमतियों की जाँच करें या नीचे दिए गए फ़ॉर्म में मैन्युअल रूप से दर्ज करें।'
+        )
+      );
+    }
+  };
+
+  // Stop & Process Voice Clarification
+  const handleStopAndProcessVoiceClarification = () => {
+    if (!mediaRecorderRef.current || !isRecording) return;
+
+    stopVisualization();
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+
+    const durationSec = recordingSeconds;
+
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track: MediaStreamTrack) => track.stop());
+      streamRef.current = null;
+    }
+
+    mediaRecorderRef.current.onstop = async () => {
+      const type = mediaRecorderRef.current?.mimeType || 'audio/webm';
+      const blob = new Blob(audioChunksRef.current, { type });
+      setIsRecording(false);
+      setRecordingSeconds(0);
+
+      // Validate minimum duration
+      if (durationSec < 1.5 || blob.size === 0) {
+        setVoiceError(
+          getLoc(
+            'రికార్డింగ్ చాలా తక్కువగా ఉంది (కనీసం 2 సెకన్లు మాట్లాడండి). దయచేసి మైక్ నొక్కి మళ్ళీ స్పష్టంగా మాట్లాడండి.',
+            'Recording too short (please speak for at least 2 seconds). Please tap the mic and try again.',
+            'रिकॉर्डिंग बहुत छोटी है (कृपया कम से कम 2 सेकंड बोलें)। कृपया पुनः प्रयास करें।'
+          )
+        );
+        return;
+      }
+
+      setIsVoiceProcessing(true);
+      setVoiceError(null);
+
+      try {
+        const response: MultimodalExtractionResponse = await api.extractVoice(blob, uiLanguage);
+        setIsVoiceProcessing(false);
+
+        const ext = response.extracted_fields;
+        const newlyResolved: string[] = [];
+
+        // Populate ONLY unresolved/missing fields. Never overwrite existing resolved values!
+        // 1. Crop Name
+        if ((!cropName || cropName.trim() === '') && ext.crop_name) {
+          setCropName(ext.crop_name);
+          newlyResolved.push(getFieldDisplayName('crop_name'));
+        }
+
+        // 2. Gross Weight
+        if ((!grossWeight || grossWeight.trim() === '') && ext.gross_weight !== null && ext.gross_weight !== undefined) {
+          setGrossWeight(ext.gross_weight.toString());
+          if (ext.gross_weight_unit) {
+            setGrossWeightUnit(ext.gross_weight_unit);
+          }
+          if (ext.kg_per_bag) {
+            setKgPerBag(ext.kg_per_bag.toString());
+          }
+          newlyResolved.push(getFieldDisplayName('gross_weight'));
+        } else {
+          // Allow clarifying ambiguous units even if numeric gross weight is already set
+          if (ext.gross_weight_unit && ext.gross_weight_unit !== grossWeightUnit) {
+            setGrossWeightUnit(ext.gross_weight_unit);
+            newlyResolved.push(`${getFieldDisplayName('gross_weight')} (${uiLanguage === 'te' ? 'యూనిట్' : (uiLanguage === 'hi' ? 'इकाई' : 'Unit')}: ${ext.gross_weight_unit})`);
+          }
+          if (ext.kg_per_bag && (!kgPerBag || kgPerBag.trim() === '' || String(ext.kg_per_bag) !== kgPerBag)) {
+            setKgPerBag(ext.kg_per_bag.toString());
+            newlyResolved.push(`${getFieldDisplayName('kg_per_bag')} (${ext.kg_per_bag} kg)`);
+          }
+        }
+
+        // 3. Weight Deduction (Tare)
+        if (
+          (!weightDeduction || weightDeduction.trim() === '') &&
+          ext.weight_deduction !== null &&
+          ext.weight_deduction !== undefined
+        ) {
+          setWeightDeduction(ext.weight_deduction.toString());
+          if (ext.weight_deduction_unit) {
+            setWeightDeductionUnit(ext.weight_deduction_unit);
+          }
+          newlyResolved.push(
+            `${getFieldDisplayName('weight_deduction')} (${ext.weight_deduction} ${ext.weight_deduction_unit || weightDeductionUnit})`
+          );
+        } else if (weightDeduction && ext.weight_deduction_unit && ext.weight_deduction_unit !== weightDeductionUnit) {
+          // Weight deduction numeric value already exists, but unit was clarified (e.g. kg vs quintal)
+          setWeightDeductionUnit(ext.weight_deduction_unit);
+          newlyResolved.push(`${getFieldDisplayName('weight_deduction')} (${uiLanguage === 'te' ? 'యూనిట్' : (uiLanguage === 'hi' ? 'इकाई' : 'Unit')}: ${ext.weight_deduction_unit})`);
+        }
+
+        // 4. Agreed Rate
+        if ((!agreedRate || agreedRate.trim() === '') && ext.agreed_rate !== null && ext.agreed_rate !== undefined) {
+          setAgreedRate(ext.agreed_rate.toString());
+          if (ext.rate_unit) {
+            setRateUnit(ext.rate_unit);
+          }
+          newlyResolved.push(getFieldDisplayName('agreed_rate'));
+        } else if (agreedRate && ext.rate_unit && ext.rate_unit !== rateUnit) {
+          // Agreed rate numeric value already exists, but rate unit was clarified (e.g. quintal vs bag)
+          setRateUnit(ext.rate_unit);
+          newlyResolved.push(`${getFieldDisplayName('agreed_rate')} (${uiLanguage === 'te' ? 'యూనిట్' : (uiLanguage === 'hi' ? 'इकाई' : 'Unit')}: ${ext.rate_unit})`);
+        }
+
+        // 5. Additional Charges (Hamali)
+        if (
+          (!additionalCharges || additionalCharges.trim() === '') &&
+          ext.additional_charges !== null &&
+          ext.additional_charges !== undefined
+        ) {
+          setAdditionalCharges(ext.additional_charges.toString());
+          newlyResolved.push(`${getFieldDisplayName('additional_charges')} (₹${ext.additional_charges})`);
+        }
+
+        // 6. Received Payment
+        if (
+          (!receivedPayment || receivedPayment.trim() === '') &&
+          ext.received_payment !== null &&
+          ext.received_payment !== undefined
+        ) {
+          setReceivedPayment(ext.received_payment.toString());
+          newlyResolved.push(`${getFieldDisplayName('received_payment')} (₹${ext.received_payment})`);
+        }
+
+        // INVARIANT: Reset farmer confirmation whenever fields are modified from voice
+        resetConfirmationOnChange();
+
+        if (newlyResolved.length > 0) {
+          setVoiceClarificationResult({
+            transcript: response.verbatim_transcript || '',
+            resolvedFields: newlyResolved,
+          });
+        } else {
+          setVoiceError(
+            getLoc(
+              'వాయిస్ నుండి అదనపు వివరాలు గుర్తించబడలేదు. దయచేసి స్పష్టంగా చెప్పండి లేదా కింద ఉన్న ఫారమ్‌లో నమోదు చేయండి.',
+              'No missing fields could be identified from your speech. Please speak clearly or enter the details manually below.',
+              'आपकी आवाज़ से कोई छूटे हुए विवरण नहीं पहचाने जा सके। कृपया स्पष्ट बोलें या नीचे मैन्युअल रूप से दर्ज करें।'
+            )
+          );
+        }
+      } catch (err: any) {
+        setIsVoiceProcessing(false);
+        console.warn('Voice extraction failed:', err);
+        setVoiceError(
+          err.message ||
+          getLoc(
+            'వాయిస్ విశ్లేషణ విఫలమైంది. దయచేసి మళ్ళీ మాట్లాడండి లేదా కింద ఉన్న ఫారమ్‌లో నమోదు చేయండి.',
+            'Voice analysis failed. Please try speaking again or enter the details manually below.',
+            'आवाज़ विश्लेषण विफल रहा। कृपया पुनः प्रयास करें या नीचे मैन्युअल रूप से दर्ज करें।'
+          )
+        );
+      }
+    };
+
+    if (mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
+    }
+  };
+
+  // Cancel Voice Clarification
+  const handleCancelVoiceClarification = () => {
+    stopVisualization();
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track: MediaStreamTrack) => track.stop());
+      streamRef.current = null;
+    }
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+    }
+    setIsRecording(false);
+    setRecordingSeconds(0);
+    setIsVoiceProcessing(false);
+    audioChunksRef.current = [];
+  };
 
   return (
     <div className="bg-white border-2 border-parrot rounded-3xl p-6 sm:p-8 shadow-farmer space-y-8 max-w-4xl mx-auto">
@@ -429,6 +746,150 @@ export const TransactionReview: React.FC<TransactionReviewProps> = ({
         <div className="bg-red-50 border-2 border-red-300 text-red-800 rounded-2xl p-4 flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5 text-red-600" />
           <div className="text-sm font-bold">{errorMessage}</div>
+        </div>
+      )}
+
+      {/* Voice-Based Missing Field Resolution (Phase 8H) */}
+      {hasUnresolvedFields && (
+        <div className="bg-gradient-to-br from-action/5 via-action-light/40 to-parrot/10 border-2 border-parrot rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-action text-white flex items-center justify-center shadow-sm flex-shrink-0">
+                <Mic className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-black text-sm sm:text-base text-contrast leading-tight">
+                  {getLoc('వాయిస్ ద్వారా అస్పష్ట వివరాలు చెప్పండి', 'Answer Missing Details by Voice', 'आवाज़ द्वारा छूटे हुए विवरण बताएं')}
+                </h3>
+                <p className="text-xs text-contrast-muted font-medium mt-0.5">
+                  {getLoc(
+                    'ఒకేసారి మాట్లాడి తరుగు, హమాలీ లేదా అందిన డబ్బులను నమోదు చేయవచ్చు. ఇప్పటికే ఉన్న సరైన వివరాలు మారవు.',
+                    'Speak tare, hamali, or payment details in one recording. Existing resolved values will never be overwritten.',
+                    'एक ही बार बोलकर कटौती, हमाली या प्राप्त भुगतान दर्ज कर सकते हैं। पहले से दर्ज सही मान नहीं बदलेंगे।'
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {/* Launch / Re-record button */}
+            {!isRecording && !isVoiceProcessing && (
+              <button
+                type="button"
+                onClick={handleStartVoiceClarification}
+                className="touch-target px-4 py-2.5 rounded-xl bg-action hover:bg-action-hover text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 border-2 border-parrot/60 self-start sm:self-auto flex-shrink-0"
+              >
+                <Mic className="w-4 h-4 text-parrot" />
+                <span>
+                  {voiceClarificationResult
+                    ? getLoc('మరో వివరాలు చెప్పండి', 'Speak More Details', 'अन्य विवरण बोलें')
+                    : getLoc('వాయిస్ ద్వారా చెప్పండి', 'Answer by Voice', 'आवाज़ से बताएं')}
+                </span>
+              </button>
+            )}
+          </div>
+
+          {/* Active Voice Recording Bar */}
+          {isRecording && (
+            <div className="p-4 bg-red-50 border-2 border-red-300 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3 animate-fade-in">
+              <div className="flex items-center gap-3">
+                <div className="w-3.5 h-3.5 rounded-full bg-red-600 animate-ping" />
+                <span className="text-sm font-black text-red-800 font-mono">
+                  {formatTime(recordingSeconds)}
+                </span>
+                {/* Audio visualizer levels */}
+                <div className="flex items-center gap-1 h-6">
+                  {audioLevels.map((h, i) => (
+                    <div
+                      key={i}
+                      className="w-1 bg-red-600 rounded-full transition-all duration-75"
+                      style={{ height: `${Math.max(4, h / 2)}px` }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <button
+                  type="button"
+                  onClick={handleCancelVoiceClarification}
+                  className="px-3 py-2 rounded-xl border border-gray-300 bg-white text-contrast text-xs font-bold hover:bg-gray-100 transition-all"
+                >
+                  {getLoc('రద్దు', 'Cancel', 'रद्द करें')}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStopAndProcessVoiceClarification}
+                  className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-black hover:bg-red-700 flex items-center gap-1.5 shadow-sm transition-all active:scale-95"
+                >
+                  <Square className="w-3.5 h-3.5" />
+                  <span>{getLoc('పూర్తయింది - వివరాలు పూరించండి', 'Stop & Populate', 'हो गया - विवरण भरें')}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Processing State */}
+          {isVoiceProcessing && (
+            <div className="p-4 bg-white border border-parrot rounded-xl flex items-center gap-2.5 text-action text-xs sm:text-sm font-bold animate-pulse">
+              <Loader2 className="w-4 h-4 animate-spin text-parrot flex-shrink-0" />
+              <span>
+                {getLoc(
+                  '🎤 మాటలను విశ్లేషిస్తోంది... అస్పష్ట వివరాలను పూరిస్తోంది...',
+                  '🎤 Analyzing voice response and populating missing fields...',
+                  '🎤 आवाज़ का विश्लेषण किया जा रहा है और छूटे हुए विवरण भरे जा रहे हैं...'
+                )}
+              </span>
+            </div>
+          )}
+
+          {/* Voice Error Alert with Retry */}
+          {voiceError && (
+            <div className="p-3 bg-red-50 border border-red-300 rounded-xl text-red-800 text-xs sm:text-sm font-bold flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
+                <span>{voiceError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleStartVoiceClarification}
+                className="px-2.5 py-1 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg text-xs font-black flex items-center gap-1 transition-all flex-shrink-0"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>{getLoc('మళ్ళీ మాట్లాడండి', 'Retry', 'पुनः प्रयास करें')}</span>
+              </button>
+            </div>
+          )}
+
+          {/* Voice Success Resolution Card */}
+          {voiceClarificationResult && (
+            <div className="p-3.5 bg-white border border-emerald-300 rounded-xl space-y-2 text-xs sm:text-sm">
+              <div className="flex items-center gap-2 text-emerald-800 font-black">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>
+                  {getLoc(
+                    'వాయిస్ నుండి విజయవంతంగా పూరించబడినవి:',
+                    'Successfully Populated from Voice:',
+                    'आवाज़ से सफलतापूर्वक भरे गए विवरण:'
+                  )}
+                </span>
+              </div>
+              <p className="font-bold text-contrast pl-6">
+                {voiceClarificationResult.resolvedFields.join(', ')}
+              </p>
+              {voiceClarificationResult.transcript && (
+                <div className="bg-cream-surface p-2.5 rounded-lg border border-parrot/30 text-contrast-muted text-xs italic">
+                  "{voiceClarificationResult.transcript}"
+                </div>
+              )}
+              <p className="text-[11px] text-contrast-subtle font-medium pl-6">
+                {getLoc(
+                  'గమనిక: అంకెలన్నీ సరిచూసుకున్న తర్వాతే లెక్కల కోసం కింద ఉన్న చెక్‌బాక్స్‌ను ఎంచుకోండి.',
+                  'Note: Please review the numbers below before checking the confirmation box.',
+                  'नोट: कृपया नीचे दी गई संख्याओं की समीक्षा करने के बाद ही पुष्टि चेकबॉक्स चुनें।'
+                )}
+              </p>
+            </div>
+          )}
         </div>
       )}
 

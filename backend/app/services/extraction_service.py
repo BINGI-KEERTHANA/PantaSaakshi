@@ -86,6 +86,10 @@ CRITICAL RULES:
    Provide clear, respectful notes in Telugu and English summarizing what was recognized and what missing fields require farmer confirmation.
 7. RATE UNITS:
    Preserve explicitly stated rate units (kg, quintal, bag) regardless of price. If the rate unit is not explicitly stated or is ambiguous, mark "rate_unit" in `missing_fields` or `uncertain_fields` so the farmer can confirm it. Never guess or override explicitly stated units based on price.
+8. ADVANCE VS TOTAL RECEIVED PAYMENT:
+   In mandi slips, an "Advance" (అడ్వాన్స్ / పేష్గీ / token) represents partial cash paid up-front, NOT full settlement of the bill.
+   If a receipt explicitly mentions an advance amount (e.g. "Advance: ₹5,000" or "అడ్వాన్స్: ₹5,000") and also has a total bill/gross amount (e.g. "Total: ₹23,320"), `received_payment` must be the advance amount actually paid to the farmer (₹5,000), NOT the total bill.
+   Never assume full settlement occurred if the receipt only documents an advance or leaves received payment unstated (in which case `received_payment` must be NULL).
 """
 
 AUDIO_EXTRACTION_SYSTEM_INSTRUCTION = f"""You are PantaSaakshi (పంటసాక్షి), an expert agricultural voice witness for Indian farmers.
@@ -111,6 +115,9 @@ CRITICAL RULES:
    Record the exact speech in `raw_ocr_or_transcript`.
 6. RATE UNITS:
    Preserve explicitly stated rate units (kg, quintal, bag) regardless of price. If the rate unit is not spoken or is ambiguous, add "rate_unit" to `missing_fields` or `uncertain_fields`. Never override explicitly spoken units.
+7. ADVANCE VS TOTAL RECEIVED PAYMENT:
+   If the farmer states an advance or partial payment was received (e.g. "నాకు అడ్వాన్స్ 5000 ఇచ్చారు" / "అడ్వాన్స్ 5000 మాత్రమే వచ్చింది" / "advance of 5000 rupees"), extract `received_payment` as that advance amount (5000).
+   Never treat an advance as full payment or conflate total expected bill with received payment. If payment received is unstated or completely pending, set `received_payment` to NULL.
 """
 
 
