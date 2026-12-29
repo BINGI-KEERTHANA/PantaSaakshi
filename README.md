@@ -2,8 +2,8 @@
 
 **Event:** Google Gemini 4 Sprints Hyderabad
 **Domain:** AgriTech / Post-Sale Financial Transparency / Multimodal Voice AI
-**Target Region:** Pan-India (Telugu-First Default, Fully Tested in Telugu, English & Hindi, 23 Scheduled Languages Registered)
-**Status:** Phase 6 (Production Readiness, Security Audit and Containerization) Completed & Verified
+**Target Region:** Pan-India (Telugu-First Default, Fully Localized in Telugu, English & Hindi, 23 Scheduled Languages Registered)
+**Status:** Phase 8B (Final Localization, Simplified Language Selector, Tare Deduction Guardrails & E2E Verification) Completed & Verified
 
 ---
 
@@ -242,19 +242,37 @@ gcloud run deploy pantasaakshi \
 
 ---
 
-## 🌐 Multilingual Accessibility & Honest Capability Tiers
+## 🌐 Multilingual Accessibility & Simplified Language Selector (Phase 8B)
 
-PantaSaakshi registers all 22 official languages of the Eighth Schedule plus English (23 languages total) in `backend/app/core/languages.py`. Rather than making misleading claims of equal model competence across all dialects, the platform categorizes capabilities into three transparent tiers:
+PantaSaakshi registers all 22 official languages of the Eighth Schedule plus English (23 languages total) in `backend/app/core/languages.py`. In **Phase 8B**, the farmer-facing UI was streamlined for maximum accessibility and zero cognitive overhead:
 
-1. **Tier 1 — Fully Tested Core Languages (`te`, `en`, `hi`):**
-   - Complete localized UI dictionaries (`frontend/src/locales/te.ts`, `en.ts`, `hi.ts`).
-   - Rigorously tested end-to-end against numerical spoken number words, receipt handwriting, and conversational Q&A.
-   - Primary speech synthesis powered by natural Gemini TTS (`gemini-3.8-flash-lite-tts` with Kore voice).
-2. **Tier 2 — Regional Planned Fallbacks (`ta`, `kn`, `ml`, `mr`, `bn`, `gu`, `pa`, `or`, `as`):**
-   - Script-based question language detection and bilingual fallback prompts.
-   - Grounded official MSP dataset integration for regional Kharif/Rabi crops.
-3. **Tier 3 — Registered Languages (`sa`, `ur`, `mai`, `sat`, `ks`, `ne`, `sd`, `kok`, `doi`, `mni`, `brx`):**
-   - Standardized ISO-639-1 / 639-3 codes, native scripts, and shared deterministic Decimal calculations.
+1. **Clean 3-Language UI Selector:**
+   - The user-facing dropdown displays strictly three clean, fully localized options:
+     - **తెలుగు (Telugu)** — Default
+     - **English**
+     - **हिन्दी (Hindi)**
+   - Distracting tier headers ("Tier 1", "Tier 2", "Tier 3") and developer status badges ("Tested", "Default") were completely removed from the dropdown while retaining accessible ARIA listbox roles (`role="listbox"`, `role="option"`, `aria-selected`).
+   - The full 23-language registry is preserved internally for API contracts, automated script-based question language detection, and future expansion.
+
+2. **100% End-to-End Localization:**
+   - **Header, Navigation & Footer:** Navigation destinations, status badges, branding, and copyright notices fully translated across Telugu, English, and Hindi.
+   - **Voice Recording & Audio Upload:** Preview cards, recording timer, waveforms, file metadata badges, and extraction buttons.
+   - **Receipt Scanning:** Camera/gallery controls, scanning guidelines, OCR progress loaders, and missing-field alerts.
+   - **Guided Manual Wizard:** Step titles, progress bars, crop cards, unit selector pills (`quintal`, `kg`, `bag`, `metric_ton`), quick-fill buttons, and placeholders.
+   - **Transaction Review & Confirmation:** Extracted field labels, clarification question cards, confidence chips, and farmer confirmation gate.
+   - **Financial Result & Calculation Breakdown:** Summary cards, calculation step-by-step accordion, and spoken voice controls.
+   - **MSP Benchmark Comparison:** Mandi rate comparison, 34-crop MSP catalog, varieties, marketing seasons, and official deficit calculations.
+   - **Floating Conversational Assistant:** Welcome greeting, suggested question pills, microphone permission errors, recording controls, and audio playback buttons.
+
+3. **Mid-Workflow Language Switching with Zero API Waste:**
+   - Farmers can switch between Telugu, English, and Hindi at any point during active voice review, receipt inspection, manual wizard entry, or chatbot conversation.
+   - React state preserves entered values, selected units, active step, and conversation history without reloading the page or making redundant upstream Gemini API calls.
+
+4. **Tare Deduction & Financial Clarification Guardrails:**
+   - **Tare Deduction $\ge$ Gross Weight Gate:** Both the frontend wizard (Step 3) and backend calculation engine (`calculator.py`) reject tare deductions that equal or exceed gross weight with clear localized error banners, preventing invalid negative or zero net weights.
+   - **Zero Arbitrary Charge Assumptions:** Incomplete receipts and voice notes never suggest an arbitrary ₹200 charge; the system requires explicit farmer input.
+
+---
 
 ---
 
@@ -270,35 +288,41 @@ PantaSaakshi registers all 22 official languages of the Eighth Schedule plus Eng
 
 ---
 
-## 📸 Responsive UI Screenshots (`docs/screenshots/`)
+## 📸 Responsive UI & Verification Screenshots (`docs/screenshots/`)
 
-| Screenshot | Description | Viewport |
+### Phase 8B E2E Automated Verification Screenshots (`docs/screenshots/phase8b/`)
+
+| Screenshot | Description | Tested Component |
 | :--- | :--- | :--- |
-| `homepage_1920px.png` | Desktop Full-Width Homepage (95% desktop width) | 1920 × 1080 |
-| `homepage_390px.png` | Mobile Responsive Homepage | 390 × 844 |
-| `assistant_desktop_docked_1920px.png` | Docked Conversational Assistant with Mascot & Suggested Pills | 1920 × 1080 |
-| `assistant_mobile_fullscreen_390px.png` | Mobile Full-Screen Conversational Assistant | 390 × 844 |
-| `assistant_minimized_mascot_1920px.png` | Minimized Floating Paddy Sprout Mascot Button | 1920 × 1080 |
-| `language_selector_tiered_1920px.png` | 3-Tier Multilingual Language Selector Dropdown | 1920 × 1080 |
-| `manual_entry_unit_selector_1920px.png` | Manual Entry with Mandi Price Unit Selector Pills | 1920 × 1080 |
-| `payment_result_verified_1920px.png` | Verified Payment Result (Expected ₹23,320, Shortfall ₹820) | 1920 × 1080 |
-| `msp_comparison_prefilled_1920px.png` | Prefilled MSP Comparison (Paddy Common KMS 2026–27 ₹2,441 vs ₹2,400) | 1920 × 1080 |
-| `voice_workflow_1920px.png` | Spoken Voice Recording & Extraction View | 1920 × 1080 |
+| `docs/screenshots/phase8b/01_language_selector_dropdown.png` | Simplified 3-language selector dropdown without tier headers or badges | Language Selector |
+| `docs/screenshots/phase8b/02_homepage_telugu.png` | Complete Telugu Homepage with audio upload, photo card, and manual entry | Homepage (Telugu) |
+| `docs/screenshots/phase8b/03_assistant_telugu.png` | Floating Assistant with Telugu welcome, suggested questions, and input placeholder | Chatbot (Telugu) |
+| `docs/screenshots/phase8b/04_homepage_english.png` | Complete English Homepage localized cleanly without untranslated technical IDs | Homepage (English) |
+| `docs/screenshots/phase8b/05_assistant_english.png` | Floating Assistant in English with localized greeting and suggested queries | Chatbot (English) |
+| `docs/screenshots/phase8b/06_msp_english.png` | Official MSP benchmark view in English with crop selector and compare actions | MSP Page (English) |
+| `docs/screenshots/phase8b/07_msp_hindi.png` | Official MSP benchmark view in Hindi (न्यूनतम समर्थन मूल्य) | MSP Page (Hindi) |
+| `docs/screenshots/phase8b/08_manual_entry_hindi.png` | 6-Step guided manual entry wizard in Hindi with crop catalog and unit pills | Manual Entry (Hindi) |
+| `docs/screenshots/phase8b/09_receipt_hindi.png` | Receipt scanning interface in Hindi with Take/Choose photo controls | Receipt Scan (Hindi) |
+| `docs/screenshots/phase8b/10_assistant_hindi.png` | Floating Assistant in Hindi with localized greeting, questions, and recording controls | Chatbot (Hindi) |
+| `docs/screenshots/phase8b/11_deduction_guardrail_error.png` | Validation banner blocking progression when tare deduction $\ge$ gross weight | Tare Guardrail |
+| `docs/screenshots/phase8b/12_state_preserved_telugu.png` | Mid-workflow language switch from Hindi to Telugu preserving Step 4 and ₹2,400 input | State Preservation |
 
 ---
 
-## 📊 Complete Project Verification Summary (Phases 0–6)
+## 📊 Complete Project Verification Summary (Phases 0–8B)
 
 | Component | Target | Status | Verification Evidence |
 | :--- | :--- | :--- | :--- |
-| **Backend Test Suite** | 80 Pytest Tests | ✅ 80/80 Passing | Unit, integration, security, media decoding, MSP audit, and regression suites pass in 1.33s |
-| **Frontend Production Build** | TypeScript & Vite | ✅ Clean Build | `tsc -b && vite build` completed in 2.55s with 0 errors |
+| **Backend Test Suite** | 81 Pytest Tests | ✅ 81/81 Passing | Unit, integration, security, media decoding, MSP audit, tare guardrails, and regression suites pass in 0.68s |
+| **Frontend Production Build** | TypeScript & Vite | ✅ Clean Build | `tsc -b && vite build` completed in 1.41s with 0 errors |
+| **Phase 8B E2E Verification** | Headless Browser CDP | ✅ 12/12 Verified | Automated script `scripts/verify_phase8b.py` validated all 3 languages, guardrails, and state retention |
 | **Official MSP Dataset** | Version 2026.12.1 | ✅ 100% Audited | All 34 PIB Kharif, Rabi, Jute, and Copra records match official government press releases |
 | **Decimal Regression Math** | Mandatory Baseline | ✅ Verified | 10 qtl gross, 20 kg tare, ₹2,400/qtl, ₹200 charges, ₹22,500 rec $\rightarrow$ ₹23,320.00 exp, ₹820.00 shortfall |
 | **MSP Baseline Regression** | Paddy Common 2026–27 | ✅ Verified | ₹2,441/qtl official benchmark vs ₹2,400 agreed $\rightarrow$ ₹41/qtl below MSP (₹401.80 deficit) |
+| **Tare Deduction Guardrail** | $\text{Tare} \ge \text{Gross}$ Rejection | ✅ Verified | Blocks invalid tare deductions in backend engine and frontend Step 3 with localized error message |
 | **Floating Assistant** | Gemini 4 Hydrogen | ✅ Verified | Docked desktop, full-screen mobile, Web Audio API waveform, suggested pills, memory session store |
 | **Dedicated Kore TTS** | Natural Voice | ✅ Verified | `gemini-3.8-flash-lite-tts` with Kore voice, cached opaque token replay, no robotic fallback |
-| **Language Registry** | 23 Languages | ✅ 3 Honest Tiers | Tier 1 (Telugu, English, Hindi tested), Tier 2 (9 regional), Tier 3 (11 registered) |
+| **Language Registry** | 3 UI / 23 Registered | ✅ Verified | Clean 3-language selector (`te`, `en`, `hi`); 23 Eighth Schedule languages preserved internally |
 | **Media Security** | Pillow & Soundfile | ✅ Verified | Decodes actual image dimensions ($200\le w,h\le 4096$), audio durations ($1.0\le d\le 120.0$s), rejects disguised files |
 | **Production Container** | Multi-Stage OCI | ✅ Verified | Cloud Run compatible, non-root user (UID 10001), serves React SPA & FastAPI on `$PORT` |
 

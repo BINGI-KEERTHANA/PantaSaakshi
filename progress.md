@@ -1,8 +1,8 @@
 # PantaSaakshi (పంటసాక్షి) — Engineering Implementation Progress
 
 **Hackathon:** Google Gemini 4 Sprints Hyderabad
-**Last Updated:** December 28, 2026, 11:45 PM IST
-**Current Phase:** Phase 6 (Production Readiness, Security Audit and Containerization) — COMPLETED ✅
+**Last Updated:** December 29, 2026, 3:00 PM IST
+**Current Phase:** Phase 8D.3 (Final Independent Verification) — COMPLETED ✅
 
 ---
 
@@ -22,6 +22,13 @@
 | **Phase 6** | Docker, Cloud Run, Secret Manager & Production Containerization | **COMPLETED** ✅ | Dec 29, 6:00 PM |
 | **Phase 7** | Controlled Load Testing, Final Polish & Submission | Pending ⏸️ | Dec 29, 10:00 PM |
 | **Phase 8** | Secure GitHub Publication & Commit Management | **COMPLETED** ✅ | Dec 29, 12:30 AM |
+| **Phase 8A** | Independent Final End-to-End Verification & Fixes | **COMPLETED** ✅ | Dec 29, 11:30 AM |
+| **Phase 8B** | Final Localization, Language Selector Refinement & Guardrails | **COMPLETED** ✅ | Dec 29, 1:15 PM |
+| **Phase 8C** | Final Accessibility, Audio, MSP & Responsive Corrections | **COMPLETED** ✅ | Dec 29, 2:00 PM |
+| **Phase 8D** | Final Functional, Localization and UX Corrections | **COMPLETED** ✅ | Dec 29, 3:00 PM |
+| **Phase 8D.1** | Focused Critical Corrections (Unit Heuristics, Regressions & Container Verification) | **COMPLETED** ✅ | Dec 29, 3:45 PM |
+| **Phase 8D.2** | Manual Entry Crop Selection Simplification & Multilingual Family Localization | **COMPLETED** ✅ | Dec 29, 4:15 PM |
+| **Phase 8D.3** | Final Independent Verification (All Workflows, Localization, Audio, Security & Docker) | **COMPLETED** ✅ | Dec 29, 7:30 PM |
 
 
 ---
@@ -609,3 +616,271 @@
 - [x] Frontend production build: Clean build in ~2.5s.
 - [x] `git diff --check`: Zero whitespace or formatting errors.
 - [x] Mandatory Decimal baseline regression confirmed (₹23,320 expected, ₹820 shortfall).
+
+---
+
+## 🌐 Phase 8B Implementation Progress (Final Localization, Language Selector Refinement & Guardrails)
+
+### 1. Simplified Language Selector
+- [x] **Streamlined Dropdown Options:** Refactored header dropdown in `frontend/src/components/Header.tsx` to display strictly three clean options:
+  - `తెలుగు (Telugu)` — Default
+  - `English`
+  - `हिन्दी (Hindi)`
+- [x] **Developer Artifact Removal:** Eliminated category headers ("Tier 1", "Tier 2", "Tier 3") and status badges ("Tested", "Default", "Registered") from the farmer-facing dropdown.
+- [x] **Accessibility & Parity:** Implemented clean ARIA roles (`role="listbox"`, `role="option"`, `aria-selected`) and preserved the complete 23-language registry (`allLanguages`) internally for API contracts, script-based language detection, and future expansion.
+
+### 2. Complete 100% User-Facing Localization
+- [x] **Locale Key Parity:** Verified exact 86-key parity across `locales/te.ts`, `locales/en.ts`, and `locales/hi.ts`. Removed mixed English parenthetical phrases from action buttons (`extractTransactionButton`, `replaceAudioButton`).
+- [x] **Floating Conversational Assistant (`FloatingAssistant.tsx`):** Fully localized welcome message, microphone permission error banners, suggested question pills, voice recording controls (Speak, Cancel, Send), chat input placeholder, and audio playback buttons (Listen, Replay, Stop).
+- [x] **Guided Manual Entry Wizard (`ManualEntry.tsx`):** Localized step headers, guided progress percentage, view mode toggles ("దశలవారీ" vs "పూర్తి ఫారమ్"), crop selector catalog, unit pills (`quintal`, `kg`, `bag`, `metric_ton`), quick-fill buttons ("తరుగు లేదు (0)", "ఖర్చులు లేవు (₹0)", "నగదు అందలేదు (₹0)"), and validation alerts.
+- [x] **Receipt Scanning & Extraction (`ReceiptWorkflow.tsx`):** Camera and gallery buttons, scan guidelines, image preview status, extraction loader, error alerts, and missing-field banners translated across all three languages.
+- [x] **Transaction Review & Clarification (`TransactionReview.tsx`):** Localized field names, clarification question cards, confidence chips, and farmer confirmation gate. Removed arbitrary ₹200 default charge suggestions.
+- [x] **Payment Results & Calculation Breakdown (`PaymentResult.tsx`):** Localized summary cards (Net Weight, Expected Payment, Received, Shortfall), calculation step accordion, and natural Kore voice controls.
+- [x] **Official MSP Benchmark (`MspPage.tsx`):** Localized crop selector, variety options, Kharif/Rabi seasons, Mandi rate comparison, and official deficit calculations.
+
+### 3. Tare Deduction & Clarification Guardrails
+- [x] **Deduction $\ge$ Gross Weight Gate (`backend/app/services/calculator.py`):** Changed check from `raw_ded_kg > raw_gross_kg` to `raw_ded_kg >= raw_gross_kg` in both `validate_transaction_payload` and `calculate_payment`. Rejects deductions matching or exceeding gross weight with `"Weight deduction cannot equal or exceed gross weight"`.
+- [x] **Unit Test Verification (`tests/test_calculator.py`):** Added `test_tare_deduction_equal_or_exceeding_gross_weight`. Total backend tests increased to 81/81 passing.
+- [x] **Frontend Validation Enforcement (`ManualEntry.tsx`, `TransactionReview.tsx`):** Step 3 wizard validates unit-normalized tare deduction against gross weight and renders localized error banner, preventing progression to Step 4.
+- [x] **Clarification Engine Safety (`backend/app/services/extraction_service.py`):** Set `default_suggestion=None` for `additional_charges` so incomplete inputs never hallucinate or suggest an arbitrary ₹200 fee.
+
+### 4. Mid-Workflow Language Switching State Retention
+- [x] **Zero Upstream API Waste:** Changing UI language via `useLocalization().setLang()` updates dictionaries without re-rendering or reloading the page, without resetting transaction payloads, without wiping uploaded/recorded audio, and without re-triggering upstream Gemini API calls.
+- [x] **Preserved State:** Verified that active wizard step (Step 4), entered rate (₹2,400), and conversation history remain intact across language transitions.
+
+### 5. Automated Headless Browser E2E Verification (`scripts/verify_phase8b.py`)
+- [x] **12 Verification Screenshots Captured (`docs/screenshots/phase8b/`):**
+  - `01_language_selector_dropdown.png`: Language dropdown with strictly 3 items, 0 tier headers, 0 badges.
+  - `02_homepage_telugu.png`: Homepage in Telugu.
+  - `03_assistant_telugu.png`: Floating Assistant in Telugu with suggested question pills.
+  - `04_homepage_english.png`: Homepage in English.
+  - `05_assistant_english.png`: Floating Assistant in English.
+  - `06_msp_english.png`: MSP benchmark page in English.
+  - `07_msp_hindi.png`: MSP benchmark page in Hindi.
+  - `08_manual_entry_hindi.png`: Guided manual entry wizard in Hindi.
+  - `09_receipt_hindi.png`: Receipt scanning interface in Hindi.
+  - `10_assistant_hindi.png`: Floating Assistant in Hindi.
+  - `11_deduction_guardrail_error.png`: Tare deduction $\ge$ gross weight validation error banner.
+  - `12_state_preserved_telugu.png`: Preserved Step 4 state and ₹2,400 value after mid-workflow language toggle.
+- [x] **Test Results:** 6/6 test suites passed cleanly in automated headless Chromium execution.
+- [x] **Backend Tests:** 81/81 passed in 0.68s.
+- [x] **Frontend Build:** `tsc -b && vite build` clean build in 1.41s.
+
+---
+
+## 🎧 Phase 8C Implementation Progress (Final Accessibility, Audio, MSP & Responsive Corrections)
+
+### 1. Complete Language Consistency & Bracketed English Removal
+- [x] **Purity Across 3 Locales (`te`, `en`, `hi`):** Audited every form label, unit badge, placeholder, calculation step, clarification modal, and disclaimer.
+- [x] **Bracketed English Removal:** Removed unnecessary bracketed English phrases across Telugu and Hindi components:
+  - In `TransactionReview.tsx`: Removed `(Transaction Review)`, `(Crop Name)`, `(Gross Weight)`, `(Tare Deduction)`, `(Agreed Rate)`, `(Additional Charges)`, `(Received Payment)`, `(Quintal)`, `(Verify)`.
+  - In `ManualEntry.tsx`: Removed `(Manual Entry)`, `(Guided Steps)`, `(Full Form)`, `(Gross Weight)`, `(Tare Deduction)`, `(Agreed Price)`, `(Additional Charges)`, `(Received Payment)`, `(Quintal)`.
+  - In `ReceiptWorkflow.tsx`: Removed `(Receipt Scan)`, `(Take Photo)`, `(Choose Photo)`, `(Replace Photo)`, `(Extract)`, `(Missing Fields)`.
+  - In `PaymentResult.tsx`: Removed `(ROUND_HALF_UP)` and `(Kore TTS)`; replaced with localized farmer-friendly natural language explanations (`రౌండింగ్ నిబంధనల ప్రకారం`, `ప్రకృతిసిద్ధమైన శబ్ద సంభాషణ`).
+  - In `locales/te.ts` and `locales/hi.ts`: Replaced developer jargon with native terms (`రౌండింగ్ పద్ధతి`, `पूर्णांक विधि`).
+- [x] **Preserved Essential Abbreviations & Brands:** Maintained `MSP`, `₹`, `kg`, `qtl`, `PantaSaakshi`, and original verbatim farmer voice transcripts.
+
+### 2. Language-Aware Audio Pipeline & Audio Controls
+- [x] **Payment Spoken Explanations:** Spoken summary audio now follows the active UI language: Telugu in Telugu mode, Hindi in Hindi mode, English in English mode.
+- [x] **MSP Spoken Explanations:** Official MSP rate and difference explanations speak in the selected UI language.
+- [x] **Language-Segregated Audio Cache:** Audio caching keys include language (`${crop}_${expected}_${diff}_${uiLanguage}` and `${crop}_${agreed}_${weight}_${uiLanguage}`).
+- [x] **Instant Playback Halt on Language Change:** Switching language immediately halts ongoing audio playback and clears stale audio element sources.
+- [x] **Duplicate Stop Button Removal:** Unified payment audio controls into a single mutually exclusive button cycling cleanly through `Listen`, `Stop`, `Replay`, and `Retry`.
+- [x] **Independent Chatbot Audio:** Floating conversational assistant continues to respond and speak in the detected question language independently of the UI language.
+
+### 3. MSP Workflow Hardcoding Elimination & Standalone Lookup
+- [x] **Zero Hardcoded Inputs:** Removed hardcoded defaults (`2400`, `9.80`) from `MspPage.tsx`. Direct navigation from Home or Header navigation starts with clean, empty inputs.
+- [x] **Selective Prefill Only from Verified Results:** Crop, agreed rate, and net weight are prefilled *only* when the farmer explicitly clicks `"MSPతో సరిచూడండి"` from a verified payment result.
+- [x] **Standalone Official MSP Benchmark Card (`#msp-benchmark-card`):** Farmers can query official MSP rates, season applicability, and PIB PRID sources immediately for any crop without entering mandi rates or weights.
+- [x] **Optional Mandi Rate Comparison:** Comparison runs only when mandi rate is provided. Total value difference is calculated if net weight is entered.
+- [x] **Instant Stale Result Invalidation:** Any change to crop, season, mandi rate, or net weight immediately clears previous comparison result cards.
+- [x] **Separation of Balances:** Mandi MSP differences are strictly separated from private contractual shortfalls.
+
+### 4. Responsive Verification & Tablet Navigation Layout
+- [x] **Header Navigation Layout (`Header.tsx`):** Adjusted responsive layout threshold from `md:flex-row` to `lg:flex-row`, preventing navigation button cramping or label collision on 768px–1023px tablet viewports.
+- [x] **8-Viewport Automated Audit:** Headless Chromium verified zero horizontal overflow (`scrollWidth <= clientWidth`) at 100% browser zoom across:
+  - `320×568` (Mobile SE) — `Overflow=False`
+  - `390×844` (iPhone 13/14) — `Overflow=False`
+  - `430×932` (Pro Max) — `Overflow=False`
+  - `768×1024` (iPad Portrait) — `Overflow=False`
+  - `1024×768` (iPad Landscape) — `Overflow=False`
+  - `1280×720` (Compact Desktop) — `Overflow=False`
+  - `1366×768` (Laptop) — `Overflow=False`
+  - `1920×1080` (Full HD Desktop) — `Overflow=False`
+
+### 5. Automated E2E Verification & Test Suite
+- [x] **Test Script (`scripts/verify_phase8c.py`):** Automated 6-suite verification via Chrome DevTools Protocol (CDP). All 6 suites passed cleanly with code 0.
+- [x] **Captured Verification Screenshots (`docs/screenshots/phase8c/`):**
+  - `homepage_390x844_iphone13.png`: Mobile layout with zero overflow.
+  - `homepage_768x1024_ipad_portrait.png`: Tablet layout with unclipped navigation.
+  - `homepage_1280x720_compact_desktop.png`: Desktop layout with 95% full-width responsiveness.
+  - `msp_standalone_empty_inputs.png`: Empty MSP inputs on direct navigation + standalone benchmark card.
+  - `payment_result_verified_audio.png`: Verified financial regression (₹23,320 / ₹820) with single audio button.
+  - `msp_prefilled_from_payment.png`: Auto-prefilled rate and weight from Payment Result.
+  - `msp_hindi_localization.png`: Hindi MSP comparison and benchmark interface.
+- [x] **Backend Test Suite:** 85/85 tests passed in 0.67s (`tests/test_phase8c.py` included).
+- [x] **Frontend Production Build:** `tsc -b && vite build` clean build in 1.61s with 0 errors.
+- [x] **Git Cleanliness:** `git diff --check` passed with 0 errors. Zero live Gemini API quota consumed.
+
+---
+
+## 🚀 Phase 8D Implementation Progress (Final Functional, Localization and UX Corrections)
+
+### 1. Live Recording and Audio Upload Fixes
+- [x] **Browser Streaming Audio Duration Decoding:** Resolved `AUDIO_TOO_SHORT` error on Firefox/Chrome live audio streams (WebM/Ogg) that record valid audio but emit unfinalized EBML duration headers (`Duration: 0.0`). Added in-memory `ffprobe` duration fallback and cluster timestamp parsing in `media_validator.py` without weakening security boundaries.
+- [x] **Automated Recording Start:** Homepage microphone card directly initiates microphone permission and recording when clicked, eliminating redundant second clicks.
+- [x] **Focused Voice Workflow Layout:** Fixed `App.tsx` rendering to unmount duplicate homepage cards during voice recording/upload.
+- [x] **Post-Recording State:** Provides audio playback, filename, actual duration, file size, "Record Again", and "Extract Transaction" buttons.
+- [x] **Error Recovery:** Preserves valid recorded/uploaded audio in state upon extraction failure so farmers can retry without re-recording. Localized error messages display cleanly.
+- [x] **Container Readiness:** Added `ffmpeg` to `Dockerfile` runtime stage alongside `curl`.
+
+### 2. Live Receipt Camera and Inspection
+- [x] **Direct Camera Integration:** Implemented live camera streaming using `navigator.mediaDevices.getUserMedia` with video preview, canvas snapshot capture, retake, and cancel controls.
+- [x] **Fallback to File Chooser:** Preserved "Choose Photo" gallery fallback.
+- [x] **Receipt Lightbox Zoom Modal:** Farmers can click the receipt thumbnail to enlarge the receipt in a high-resolution lightbox modal with zoom and pan to verify handwritten numbers.
+- [x] **Resource Cleanup:** Stops all camera tracks on unmount, cancel, or capture.
+
+### 3. Financial Safety, Unit Normalization and Transaction Review
+- [x] **Mandi Rate Unit Guardrail:** Enforced domain guardrail ensuring field crop mandi rates $\ge$ 200 (e.g. ₹2,400) are normalized to `quintal` (never `kg`), resolving the ₹18,83,900 vs ₹18,740 discrepancy.
+- [x] **Invalid Deduction Banner & Verification Gate:** In `TransactionReview.tsx`, if tare deduction $\ge$ gross weight, prominently highlights the input in red, renders an invalid deduction warning banner, and disables the farmer confirmation button.
+- [x] **Clarification Card Resolution:** Resolved clarification questions are dynamically dismissed or marked completed when answered.
+- [x] **Localized Field Names:** Replaced internal snake_case identifiers (`agreed_rate`, etc.) with clear localized names in Telugu, English, and Hindi.
+- [x] **Calculation Breakdown Transparency:** `PaymentResult.tsx` displays original input units alongside normalized calculation units.
+- [x] **Edit Transaction Capability:** Added "Edit Transaction" (`లావాదేవీని సవరించండి` / `Edit Transaction` / `लेनदेन संपादित करें`) button on `PaymentResult` allowing farmers to return to `TransactionReview` with inputs preserved and confirmation gate reset.
+
+### 4. Hierarchical MSP Selectors & Data Integrity
+- [x] **Hierarchical Selectors (`MspPage.tsx`):**
+  - **Selector 1:** Unique Crop Family (Paddy, Jowar, Cotton, Copra, Maize, etc.).
+  - **Selector 2:** Dependent Variety (populating only varieties for that family, e.g. Paddy $\rightarrow$ Common or Grade A; Cotton $\rightarrow$ Medium Staple or Long Staple). Incompatible combinations (e.g. Paddy with Hybrid) are completely prevented.
+  - **Selector 3:** Dependent Marketing Season (populating only valid seasons for that crop).
+- [x] **Crop Change Resets:** Changing crop family or variety clears previously entered or transaction-derived rate and weight.
+- [x] **Descriptive Placeholders:** Replaced ambiguous placeholders with descriptive strings: `మండి రేటు నమోదు చేయండి (రూ/క్వింటాల్)` and `నికర బరువు నమోదు చేయండి (క్వింటాళ్లలో)`.
+- [x] **Branding & Badges:** Updated all badges and headers from "34 Crop MSP" to **"Official MSP Rates"** (`అధికారిక కనీస మద్దతు ధరలు` / `Official MSP Rates` / `आधिकारिक न्यूनतम समर्थन मूल्य`).
+
+### 5. Mobile Navigation & Assistant Enhancements
+- [x] **2x2 Mobile Navigation Grid (`Header.tsx`):** On `<sm` (<640px), renders a 2x2 navigation grid with short labels (`హోమ్`, `రశీదు`, `నమోదు`, `MSP`) to prevent clipping or horizontal overflow on 380px/390px mobile viewports.
+- [x] **Safe Markdown Rendering (`FloatingAssistant.tsx`):** Built `renderSafeMarkdown` to safely parse `**bold**`, `*italic*`, and `- item` lists into pure React elements without `dangerouslySetInnerHTML`.
+- [x] **Clean Assistant Header:** Removed unnecessary season badge from chatbot header.
+
+### 6. Verification and Regression Suite
+- [x] **Automated Regression Suite (`tests/test_phase8d.py`):** 9 comprehensive end-to-end regression tests verifying rate unit normalization, complete and incomplete receipts, cotton, maize, voice, MSP paddy fixture, invalid deductions, and media decoding.
+- [x] **Full Backend Test Suite:** 94/94 tests passed in 1.55s.
+- [x] **Frontend Production Build:** `tsc -b && vite build` clean build in 3.62s with 0 errors.
+- [x] **Running Servers:** Host daemon servers active on port 8080 (FastAPI) and 5173 (Vite). Zero live Gemini API quota consumed.
+
+---
+
+## 🎯 Phase 8D.1 Implementation Progress (Focused Critical Corrections)
+
+### 1. Removal of Price-Unit Heuristic
+- [x] **Strict Rate Unit Preservation:** Completely removed the artificial heuristic in `backend/app/services/extraction_service.py` that normalized rates $\ge$ ₹200 to quintal.
+- [x] **Preserve Explicit Units:** Explicitly stated units (e.g. ₹24/kg, ₹250/kg, ₹7,500/qtl) are strictly preserved regardless of price.
+- [x] **Uncertain / Missing Unit Flagging:** Missing or ambiguous units are flagged in `missing_fields`/`uncertain_fields` with `is_ready_for_farmer_confirmation = False`, generating targeted clarification questions for farmer confirmation prior to verification.
+
+### 2. Restored Exact Regression Fixtures
+- [x] **Cotton Regression Restored:**
+  - Inputs: 5.0 qtl gross, 10.0 kg deduction, ₹7,500/qtl rate, ₹150 charges, ₹36,000 received.
+  - Outputs: Net weight 4.90 qtl (490 kg), Gross amount ₹36,750, Expected payment ₹36,600.00, Shortfall ₹600.00.
+- [x] **Maize Regression Restored:**
+  - Inputs: 500 kg gross, 0 deduction, ₹24/kg rate, 0 charges, ₹12,000 received.
+  - Outputs: Net weight 500 kg (5.00 qtl), Gross amount ₹12,000, Expected payment ₹12,000.00, Exact match (`is_shortfall: False`, `is_exact_match: True`).
+
+### 3. Localization Audit & Polish
+- [x] **Pure Localized Branding:**
+  - Telugu: `పంటసాక్షి`
+  - English: `PantaSaakshi`
+  - Hindi: `पंटासाक्षी`
+- [x] **Clean Localized Footers:** Removed developer/model/hackathon badges from footer text across all three locales.
+- [x] **Full Form Units Localization:** Fixed Full Form and guided unit buttons and quick-action zero buttons in `ManualEntry.tsx` to use pure localized labels in Telugu, English, and Hindi.
+
+### 4. Production Multi-Stage Container Verification
+- [x] **Container Build with ffmpeg & ffprobe:** Built `localhost/pantasaakshi:latest` containing both `ffmpeg` (v7.1.6) and `ffprobe` in the runtime runner stage.
+- [x] **In-Container Execution Verification:**
+  - Container health check: `curl -f http://localhost:8080/health` returned HTTP 200 with JSON status.
+  - Audio decoding & regression tests: Mounted tests and ran pytest inside container; all 9 Phase 8D regression tests and 13 security/media tests passed in 0.92s and 0.35s.
+- [x] **Clean Hygiene & Zero API Calls:** `git diff --check` passed with code 0. Zero live Gemini API quota consumed.
+
+---
+
+## 🌾 Phase 8D.2 Implementation Progress (Manual Entry Crop Selection Simplification)
+
+### 1. Shared Crop Families Architecture (`frontend/src/data/cropFamilies.ts`)
+- [x] **Canonical Single Source of Truth:** Centralized all 24 unique official crop families covering all 28 notified varieties.
+- [x] **Pure Localization:** Every crop family has exclusive names for Telugu, English, and Hindi with zero bracketed translations or foreign text:
+  - Paddy: `వరి` (TE), `Paddy` (EN), `धान` (HI)
+  - Cotton: `పత్తి` (TE), `Cotton` (EN), `कपास` (HI)
+  - Groundnut: `వేరుశనగ` (TE), `Groundnut` (EN), `मूंगफली` (HI)
+  - Maize: `మొక్కజొన్న` (TE), `Maize` (EN), `मक्का` (HI)
+- [x] **Helpers:**
+  - `getLocalizedCropName(cropId, lang)`: Returns strictly localized crop name.
+  - `resolveCropFamilyId(cropName)`: Resolves any Telugu, English, Hindi, or canonical alias to canonical family ID, or tags custom crops.
+
+### 2. Manual Entry Simplification (`frontend/src/components/ManualEntry.tsx`)
+- [x] **Canonical ID State:** Stored canonical `selectedCropId` in state instead of hardcoded bilingual strings.
+- [x] **Photographic Cards:** Render 4 major crops with pure localized names (`వరి`, `పత్తి`, `వేరుశనగ`, `మొక్కజొన్న` in Telugu; `Paddy`, `Cotton`, `Groundnut`, `Maize` in English; `धान`, `कपास`, `मूंगफली`, `मक्का` in Hindi).
+- [x] **No Duplicates or Variety Noise:** Eliminated redundant variety entries (Paddy Common vs Grade A, Cotton Medium vs Long, Jowar Hybrid vs Maldandi, Copra Milling vs Ball) from Manual Entry.
+- [x] **Organized Dropdown:** Two clean groups:
+  1. Major Crops (4 items)
+  2. Other Official Crops (20 items)
+  3. Other / Not Listed (`__other__`)
+- [x] **Localized Custom Crop Input:** Placeholder localized across all three languages (`ఉదా: మిరప, పసుపు, నువ్వులు` / `e.g. Chilli, Turmeric, Sesame` / `उदा: मिर्च, हल्दी, तिल`).
+- [x] **Seamless Language Switching:** Language switching dynamically updates all crop card labels and dropdown options while preserving the selected crop, view mode, and all transaction values.
+
+### 3. MSP Workflow Preservation (`frontend/src/components/MspPage.tsx`)
+- [x] **Full Variety & Season Preservation:** Preserved all official variety-season records, hierarchical selectors, and comparison engines in `MspPage.tsx`.
+- [x] **Synchronized Crop Families:** Integrated `CROP_FAMILIES`, `getCropFamilyId`, and `resolveCropFamilyId` from the shared data module.
+- [x] **Enhanced Prefill Resolution:** Prefills from receipt, voice, or manual entry seamlessly resolve across Telugu, English, or Hindi names.
+
+### 4. Quality & Build Verification
+- [x] **Frontend Production Build:** Clean build in 3.25s with 0 errors (`npm --prefix frontend run build`).
+- [x] **Backend Regression Suite:** 38/38 tests passed in 2.81s (`pytest tests/test_calculator.py tests/test_msp_service.py tests/test_phase8d.py tests/test_security_media.py`).
+- [x] **Git Cleanliness:** `git diff --check` passed with 0 errors. Zero live Gemini API quota consumed.
+
+---
+
+## 🧭 Phase 8D.3 Implementation Progress (Standardized Back to Home Navigation)
+
+### 1. Reusable Standardized Navigation (`frontend/src/components/BackToHomeButton.tsx`)
+- [x] **Consistent Design & Placement:** Upper-right header position across all workflows with standard `Home` icon, rounded badge styling (`border-2 border-parrot/60 bg-cream hover:bg-action-light`), touch target, and active feedback.
+- [x] **Trilingual Localization:**
+  - Telugu: `హోమ్‌కు తిరిగి వెళ్ళండి`
+  - English: `Back to Home`
+  - Hindi: `होम पर वापस जाएं`
+- [x] **Unsaved Changes Guard:** Prompts farmer confirmation before leaving if unsaved transaction details or recorded/captured media exist.
+- [x] **Resource Cleanup Hook:** Executes `onBeforeNavigate` to stop video/audio streams, revoke object URLs, and clear timers.
+
+### 2. Workflow Integration Across All 6 Views
+- [x] **Voice Recording & Audio Upload (`VoiceWorkflow.tsx`):** Added standardized Back to Home; warns if recording is active or audio file is pending; releases audio tracks and timer. Retained in-panel Cancel for active recording.
+- [x] **Receipt Photo Scan (`ReceiptWorkflow.tsx`):** Replaced header Cancel with standardized Back to Home; warns if receipt image or active camera stream exists; shuts down video tracks. Retained Cancel Camera button inside active camera view.
+- [x] **Manual Entry (`ManualEntry.tsx`):** Added standardized Back to Home in both Guided Steps and Full Form; warns if gross weight, rate, payment, or deductions were typed. Preserved step-by-step Previous/Next buttons.
+- [x] **Transaction Review (`TransactionReview.tsx`):** Added standardized Back to Home with confirmation warning. Preserved Back/Edit (`సవరించండి`) button.
+- [x] **Payment Result (`PaymentResult.tsx`):** Added standardized Back to Home in header; removed redundant duplicate Home button at bottom; preserved Edit Details, Compare MSP, and New Transaction.
+- [x] **Official MSP Lookup (`MspPage.tsx`):** Added standardized Back to Home in header; stops active TTS playback on navigate.
+
+### 3. Build & Quality Verification
+- [x] **Frontend Production Build:** Clean compilation in 2.79s (`npm --prefix frontend run build`).
+- [x] **Backend Regression Suite:** 38/38 tests passed in 2.13s.
+- [x] **Git Hygiene:** `git diff --check` passed with 0 errors. Zero live Gemini API quota consumed.
+
+---
+
+## 🛡️ Phase 8D.3 Final Independent Verification Report
+
+### 1. Verification Methodology & Coverage
+- **Automated Verification:**
+  - Full pytest backend suite: 95/95 tests passing (`tests/`).
+  - Production TypeScript compilation & Vite build: 0 errors (`tsc -b && vite build`).
+  - Repository hygiene & whitespace checks: `git diff --check` clean with code 0.
+  - Secret & API key exposure audit: 0 exposed keys, credentials, or private farmer data found across all source files and assets.
+  - Production Docker image build & validation: Multi-stage container built (`localhost/pantasaakshi:production`), verifying `ffmpeg 7.1.6` and `ffprobe 7.1.6` runtime functionality.
+- **Mocked Verification:**
+  - AI Assistant Language isolation: Verified Devanagari defaults to Hindi (`hi`) and Marathi (`mr`) triggers only on explicit Marathi lexical markers.
+  - TTS Language-Aware Audio: Verified audio caching, language-keyed hash separation, audio expiration, and token validation without burning live Gemini TTS quota.
+  - Media validation: Tested streaming browser audio, truncated audio, corrupted payloads, and minimum duration enforcement (`AUDIO_TOO_SHORT`).
+- **Actual Live Browser Verification (via Browser Subagent on `http://localhost:5173`):**
+  - **Hero Caption & Contrast:** Verified visible sunlight-contrast caption across Telugu, Hindi, and English without viewport hiding (`నోటి మాటతో పంట లెక్కల తనిఖీ` / `Voice-First Mandi Calculation` / `बोलकर फसल का हिसाब जांचें`).
+  - **Farmer Assistant Localization:** Verified suggested questions in Hindi, typed Hindi query (`"हमाली कितनी लगी?"`) answered accurately in Hindi without Marathi leakage.
+  - **Manual Entry Localization:** Verified photographic crop cards in Hindi (`धान`, `कपास`, `मूंगफली`, `मक्का`), mobile header layout with Back to Home button positioned cleanly below title/description, and scroll reset on navigation.
+  - **Voice Recording Validation:** Verified short/empty recording (0s) displays localized amber warning (`"ऑडियो बहुत छोटा है (कम से कम 2-3 सेकंड बोलें)।"`) and disables the Extract button.
+  - **MSP Comparison & Localization:** Verified input placeholders (`उदा: 2400`, `उदा: 9.80`), comparison execution, single localized explanation, clean localized statutory disclaimer, and localized Hindi crop family + variety subtitle.
+  - **Disclaimers & Results:** Verified localized informational disclaimers in Telugu, Hindi, and English across Payment Result and MSP workflows.
