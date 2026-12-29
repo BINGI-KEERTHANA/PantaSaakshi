@@ -70,6 +70,7 @@ class MSPComparisonResponse(BaseModel):
     value_difference_inr: Optional[Decimal] = None          # gross_agreed - gross_msp
     explanation_telugu: str
     explanation_english: str
+    explanation_hindi: Optional[str] = None
     source_url: Optional[str] = None
     pib_release_id: Optional[str] = None
     publication_date: Optional[str] = Field(None, description="Official PIB release publication date")

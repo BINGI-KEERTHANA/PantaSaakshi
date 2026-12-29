@@ -138,10 +138,10 @@ def validate_transaction_payload(req: TransactionValidationRequest) -> Transacti
                 validation_errors.append(str(e))
 
     if raw_gross_kg is not None and raw_ded_kg is not None:
-        if raw_ded_kg > raw_gross_kg:
+        if raw_ded_kg >= raw_gross_kg:
             validation_errors.append(
-                "తూకం కోత మొత్తం బరువు కంటే ఎక్కువగా ఉండకూడదు. "
-                "Weight deduction cannot exceed gross weight."
+                "తూకం కోత మొత్తం బరువుకు సమానంగా లేదా ఎక్కువగా ఉండకూడదు. "
+                "Weight deduction cannot equal or exceed gross weight."
             )
 
     if req.agreed_rate is not None and req.agreed_rate <= Decimal("0"):
@@ -253,10 +253,10 @@ def calculate_payment(req: CalculationRequest) -> CalculationResponse:
     )
 
     # 3. Calculate Net Weight (Intermediate Precision)
-    if raw_ded_kg > raw_gross_kg:
+    if raw_ded_kg >= raw_gross_kg:
         raise ValueError(
-            "తూకం కోత మొత్తం బరువు కంటే ఎక్కువగా ఉండకూడదు. "
-            "Weight deduction cannot exceed gross weight."
+            "తూకం కోత మొత్తం బరువుకు సమానంగా లేదా ఎక్కువగా ఉండకూడదు. "
+            "Weight deduction cannot equal or exceed gross weight."
         )
 
     raw_net_kg = raw_gross_kg - raw_ded_kg
@@ -299,6 +299,7 @@ def calculate_payment(req: CalculationRequest) -> CalculationResponse:
 
     verdict_te = ""
     verdict_en = ""
+    verdict_hi = ""
 
     # Apply ROUND_HALF_UP strictly at final monetary outputs
     final_expected_payment = quantize_currency(raw_expected_payment)
@@ -315,6 +316,7 @@ def calculate_payment(req: CalculationRequest) -> CalculationResponse:
             is_shortfall = True
             verdict_te = f"రైతుకు రావాల్సిన బకాయి (తక్కువ చెల్లింపు): ₹{final_diff}"
             verdict_en = f"Farmer Payment Shortfall (Underpayment): ₹{final_diff}"
+            verdict_hi = f"किसान की बकाया राशि (कम भुगतान): ₹{final_diff}"
             reconciliation_step_text = (
                 f"రావలసిన మొత్తం ₹{final_expected_payment} - అందిన మొత్తం ₹{final_received} = "
                 f"బకాయి ₹{final_diff} (Expected ₹{final_expected_payment} - Received ₹{final_received} = Shortfall ₹{final_diff})"
@@ -324,6 +326,7 @@ def calculate_payment(req: CalculationRequest) -> CalculationResponse:
             surplus_abs = abs(final_diff)
             verdict_te = f"అదనంగా అందిన మొత్తం (ఎక్కువ చెల్లింపు): ₹{surplus_abs}"
             verdict_en = f"Excess Payment Received: ₹{surplus_abs}"
+            verdict_hi = f"अतिरिक्त प्राप्त राशि (अधिक भुगतान): ₹{surplus_abs}"
             reconciliation_step_text = (
                 f"అందిన మొత్తం ₹{final_received} - రావలసిన మొత్తం ₹{final_expected_payment} = "
                 f"అదనపు చెల్లింపు ₹{surplus_abs} (Surplus payment ₹{surplus_abs})"
@@ -332,12 +335,14 @@ def calculate_payment(req: CalculationRequest) -> CalculationResponse:
             is_exact_match = True
             verdict_te = "చెల్లింపు ఖచ్చితంగా సరిపోయింది (పైసా పైసా సరిపోయింది)."
             verdict_en = "Payment matches exact expected amount."
+            verdict_hi = "भुगतान राशि बिल्कुल सटीक है।"
             reconciliation_step_text = (
                 f"రావలసిన మొత్తం ₹{final_expected_payment} = అందిన మొత్తం ₹{final_received} (పైసా పైసా సరిపోయింది / Exact match)"
             )
     else:
         verdict_te = f"రైతుకు అందవలసిన నికర మొత్తం: ₹{final_expected_payment}"
         verdict_en = f"Net Expected Amount Due to Farmer: ₹{final_expected_payment}"
+        verdict_hi = f"किसान को देय शुद्ध राशि: ₹{final_expected_payment}"
 
     # 9. Build transparent calculation breakdown
     q_gross_kg = quantize_weight(raw_gross_kg)
@@ -381,5 +386,6 @@ def calculate_payment(req: CalculationRequest) -> CalculationResponse:
         is_exact_match=is_exact_match,
         verdict_telugu=verdict_te,
         verdict_english=verdict_en,
+        verdict_hindi=verdict_hi,
         steps=steps,
     )

@@ -201,6 +201,7 @@ class CalculationResponse(BaseModel):
     # Explanatory verdict
     verdict_telugu: str
     verdict_english: str
+    verdict_hindi: Optional[str] = None
     
     # Step-by-step transparent calculation breakdown
     steps: Optional[CalculationStepBreakdown] = None

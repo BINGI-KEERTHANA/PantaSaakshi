@@ -1,6 +1,9 @@
 import asyncio
 import io
+import os
 import struct
+import subprocess
+import tempfile
 import time
 import wave
 from collections import defaultdict
@@ -230,6 +233,100 @@ def _decode_mp3_duration(file_bytes: bytes) -> float:
     raise ValueError("No valid MP3 audio frames found")
 
 
+def _probe_audio_duration_ffprobe(file_bytes: bytes) -> float:
+    """
+    Subprocess fallback using ffprobe on a seekable temporary file when container headers
+    lack explicit duration tags (e.g. streaming MediaRecorder blobs in Firefox/Chrome).
+    """
+    if not file_bytes:
+        return 0.0
+
+    tf_path = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".audio", delete=False) as tf:
+            tf.write(file_bytes)
+            tf.flush()
+            tf_path = tf.name
+
+        # 1. Inspect format=duration (seekable container level)
+        try:
+            p = subprocess.run(
+                [
+                    "ffprobe",
+                    "-v", "error",
+                    "-show_entries", "format=duration",
+                    "-of", "default=noprint_wrappers=1:nokey=1",
+                    tf_path,
+                ],
+                capture_output=True,
+                timeout=2.0,
+            )
+            out = p.stdout.decode("utf-8", errors="ignore").strip()
+            if out and out != "N/A":
+                val = float(out)
+                if val > 0:
+                    return val
+        except Exception:
+            pass
+
+        # 2. Inspect stream=duration (stream level)
+        try:
+            p = subprocess.run(
+                [
+                    "ffprobe",
+                    "-v", "error",
+                    "-show_entries", "stream=duration",
+                    "-of", "default=noprint_wrappers=1:nokey=1",
+                    tf_path,
+                ],
+                capture_output=True,
+                timeout=2.0,
+            )
+            out = p.stdout.decode("utf-8", errors="ignore").strip()
+            if out and out != "N/A":
+                val = float(out)
+                if val > 0:
+                    return val
+        except Exception:
+            pass
+
+        # 3. Inspect packet=pts_time for unindexed/live streams (e.g. unfinalized WebM/Ogg MediaRecorder chunks)
+        try:
+            p = subprocess.run(
+                [
+                    "ffprobe",
+                    "-v", "error",
+                    "-show_entries", "packet=pts_time",
+                    "-of", "default=noprint_wrappers=1:nokey=1",
+                    tf_path,
+                ],
+                capture_output=True,
+                timeout=3.0,
+            )
+            lines = [
+                line.strip()
+                for line in p.stdout.decode("utf-8", errors="ignore").splitlines()
+                if line.strip() and line.strip() != "N/A"
+            ]
+            if lines:
+                val = float(lines[-1])
+                if val > 0:
+                    return val
+        except Exception:
+            pass
+
+    except Exception:
+        pass
+    finally:
+        if tf_path and os.path.exists(tf_path):
+            try:
+                os.remove(tf_path)
+            except OSError:
+                pass
+
+    return 0.0
+
+
 def _decode_ogg_duration(file_bytes: bytes) -> float:
     if not file_bytes.startswith(b"OggS"):
         raise ValueError("Not an Ogg bitstream")
@@ -241,11 +338,23 @@ def _decode_ogg_duration(file_bytes: bytes) -> float:
         v_idx = file_bytes.find(b"\x01vorbis")
         if v_idx != -1 and v_idx + 16 <= len(file_bytes):
             sample_rate = struct.unpack("<I", file_bytes[v_idx + 12:v_idx + 16])[0]
-    last_pos = file_bytes.rfind(b"OggS")
-    if last_pos != -1 and last_pos + 14 <= len(file_bytes):
-        granule = struct.unpack("<q", file_bytes[last_pos + 6:last_pos + 14])[0]
-        if granule > 0 and sample_rate > 0:
-            return granule / float(sample_rate)
+
+    # Scan backwards through OggS pages to find the last page with granule > 0
+    pos = len(file_bytes)
+    while pos > 0:
+        pos = file_bytes.rfind(b"OggS", 0, pos)
+        if pos == -1:
+            break
+        if pos + 14 <= len(file_bytes):
+            granule = struct.unpack("<q", file_bytes[pos + 6:pos + 14])[0]
+            if granule > 0 and sample_rate > 0:
+                return granule / float(sample_rate)
+
+    # Fallback to ffprobe for live-recorded browser OGG streams
+    ffprobe_dur = _probe_audio_duration_ffprobe(file_bytes)
+    if ffprobe_dur > 0:
+        return ffprobe_dur
+
     raise ValueError("Could not find final granule position in Ogg stream")
 
 
@@ -292,21 +401,55 @@ def _decode_m4a_duration(file_bytes: bytes) -> float:
 def _decode_webm_duration(file_bytes: bytes) -> float:
     if not file_bytes.startswith(b"\x1a\x45\xdf\xa3"):
         raise ValueError("Not a valid WebM/EBML stream")
-    idx = file_bytes.find(b"\x44\x89")
-    if idx == -1 or idx + 3 > len(file_bytes):
-        raise ValueError("No Duration element found in WebM header")
-    length_byte = file_bytes[idx + 2]
-    if length_byte == 0x84 and idx + 7 <= len(file_bytes):
-        dur_val = struct.unpack(">f", file_bytes[idx + 3:idx + 7])[0]
-    elif length_byte == 0x88 and idx + 11 <= len(file_bytes):
-        dur_val = struct.unpack(">d", file_bytes[idx + 3:idx + 11])[0]
-    else:
-        raise ValueError("Unsupported WebM duration float format")
-    scale_idx = file_bytes.find(b"\x2a\xd7\xb1")
+
     timecode_scale = 1000000.0  # default 1ms
+    scale_idx = file_bytes.find(b"\x2a\xd7\xb1")
     if scale_idx != -1 and scale_idx + 4 <= len(file_bytes):
         pass
-    return (dur_val * timecode_scale) / 1e9
+
+    # 1. Attempt standard Duration element in Segment Info (\x44\x89)
+    idx = file_bytes.find(b"\x44\x89")
+    if idx != -1 and idx + 3 <= len(file_bytes):
+        length_byte = file_bytes[idx + 2]
+        dur_val = 0.0
+        if length_byte == 0x84 and idx + 7 <= len(file_bytes):
+            dur_val = struct.unpack(">f", file_bytes[idx + 3:idx + 7])[0]
+        elif length_byte == 0x88 and idx + 11 <= len(file_bytes):
+            dur_val = struct.unpack(">d", file_bytes[idx + 3:idx + 11])[0]
+        if dur_val > 0.0:
+            return (dur_val * timecode_scale) / 1e9
+
+    # 2. Browser MediaRecorder live streams omit or set Duration to 0.
+    # Scan backward for the last Cluster (\x1f\x43\xb6\x75) and its Timecode (\xe7).
+    pos = len(file_bytes)
+    while pos > 0:
+        pos = file_bytes.rfind(b"\x1f\x43\xb6\x75", 0, pos)
+        if pos == -1:
+            break
+        cluster_data = file_bytes[pos:pos + 120]
+        tc_idx = cluster_data.find(b"\xe7")
+        if tc_idx != -1 and tc_idx + 2 < len(cluster_data):
+            len_byte = cluster_data[tc_idx + 1]
+            tc = 0
+            if len_byte == 0x81 and tc_idx + 3 <= len(cluster_data):
+                tc = cluster_data[tc_idx + 2]
+            elif len_byte == 0x82 and tc_idx + 4 <= len(cluster_data):
+                tc = struct.unpack(">H", cluster_data[tc_idx + 2:tc_idx + 4])[0]
+            elif len_byte == 0x83 and tc_idx + 5 <= len(cluster_data):
+                tc = struct.unpack(">I", b"\x00" + cluster_data[tc_idx + 2:tc_idx + 5])[0]
+            elif len_byte == 0x84 and tc_idx + 6 <= len(cluster_data):
+                tc = struct.unpack(">I", cluster_data[tc_idx + 2:tc_idx + 6])[0]
+            if tc > 0:
+                # Add 0.1s estimate for the final audio block in the cluster
+                cluster_dur = (tc * timecode_scale) / 1e9 + 0.1
+                return cluster_dur
+
+    # 3. Subprocess ffprobe fallback
+    ffprobe_dur = _probe_audio_duration_ffprobe(file_bytes)
+    if ffprobe_dur > 0:
+        return ffprobe_dur
+
+    raise ValueError("No Duration or Cluster timestamp found in WebM header")
 
 
 def validate_audio_duration(file_bytes: bytes, mime_type: str) -> float:
@@ -339,15 +482,19 @@ def validate_audio_duration(file_bytes: bytes, mime_type: str) -> float:
         else:
             raise ValueError(f"Unsupported audio mime type: {mime_type}")
     except Exception as exc:
-        err_code = "CORRUPTED_WAV_HEADER" if mime_type == "audio/wav" else "CORRUPTED_AUDIO_HEADER"
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail={
-                "error": err_code,
-                "message_en": f"Failed to parse audio stream duration: {str(exc)}",
-                "message_te": "ఆడియో ఫైల్ లేదా హెడర్ పాడైపోయింది. దయచేసి స్పష్టమైన ఆడియోను రికార్డ్ చేయండి.",
-            },
-        )
+        fallback_dur = _probe_audio_duration_ffprobe(file_bytes)
+        if fallback_dur > 0:
+            duration = fallback_dur
+        else:
+            err_code = "CORRUPTED_WAV_HEADER" if mime_type == "audio/wav" else "CORRUPTED_AUDIO_HEADER"
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={
+                    "error": err_code,
+                    "message_en": f"Failed to parse audio stream duration: {str(exc)}",
+                    "message_te": "ఆడియో ఫైల్ లేదా హెడర్ పాడైపోయింది. దయచేసి స్పష్టమైన ఆడియోను రికార్డ్ చేయండి.",
+                },
+            )
 
     if duration < MIN_AUDIO_DURATION_SECONDS:
         raise HTTPException(
@@ -356,6 +503,7 @@ def validate_audio_duration(file_bytes: bytes, mime_type: str) -> float:
                 "error": "AUDIO_TOO_SHORT",
                 "message_en": f"Audio duration ({duration:.2f}s) is too short. Minimum duration is {MIN_AUDIO_DURATION_SECONDS}s.",
                 "message_te": f"ఆడియో చాలా తక్కువ సమయం ({duration:.2f} సెకన్లు) ఉంది. కనీసం {MIN_AUDIO_DURATION_SECONDS} సెకన్లు మాట్లాడండి.",
+                "message_hi": f"ऑडियो बहुत कम समय ({duration:.2f} सेकंड) का है। कृपया कम से कम {MIN_AUDIO_DURATION_SECONDS} सेकंड बोलें।",
                 "duration_seconds": round(duration, 2),
             },
         )
@@ -367,6 +515,7 @@ def validate_audio_duration(file_bytes: bytes, mime_type: str) -> float:
                 "error": "AUDIO_TOO_LONG",
                 "message_en": f"Audio duration ({duration:.2f}s) exceeds maximum allowed limit of {MAX_AUDIO_DURATION_SECONDS}s.",
                 "message_te": f"ఆడియో నిడివి ({duration:.2f} సెకన్లు) గరిష్ట పరిమితి {MAX_AUDIO_DURATION_SECONDS} సెకన్లను మించిపోయింది.",
+                "message_hi": f"ऑडियो अवधि ({duration:.2f} सेकंड) अधिकतम सीमा {MAX_AUDIO_DURATION_SECONDS} सेकंड से अधिक है।",
                 "duration_seconds": round(duration, 2),
             },
         )

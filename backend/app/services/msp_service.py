@@ -207,6 +207,10 @@ class MSPService:
                     f"Crop '{crop_en}' is not covered under the Government of India Minimum Support Price (MSP) regime. "
                     "Prices are determined purely through open market trade and APMC mandi auctions."
                 ),
+                explanation_hindi=(
+                    f"फसल '{crop_en}' न्यूनतम समर्थन मूल्य (MSP) व्यवस्था के अंतर्गत नहीं आती है। "
+                    "इसके मूल्य खुले बाजार और APMC नीलामी द्वारा निर्धारित होते हैं।"
+                ),
             )
 
         # 2. Resolve Season
@@ -225,6 +229,7 @@ class MSPService:
                 gross_agreed_value_inr=gross_agreed,
                 explanation_telugu="ఎంచుకున్న కాలానికి/సీజన్‌కు అధికారిక MSP రేటు అందుబాటులో లేదు. కల్పిత విలువలు అందించబడవు.",
                 explanation_english="No official MSP benchmark found for the requested season/date. Missing values are never invented.",
+                explanation_hindi="अनुरोधित सत्र/तारीख के लिए कोई आधिकारिक MSP दर उपलब्ध नहीं है। अनुपलब्ध मान कभी कल्पित नहीं किए जाते हैं।",
             )
 
         msp_rate = Decimal(season_data["msp_inr_per_quintal"])
@@ -255,6 +260,11 @@ class MSPService:
                 f"Official MSP benchmark (₹{quantize_currency(msp_rate)} for {season_name}). "
                 "Note: This statutory benchmark comparison does not alter the contractual amount owed by the private trader."
             )
+            explanation_hi = (
+                f"तय दर (₹{quantize_currency(req.agreed_rate_per_quintal)}) आधिकारिक MSP बेंचमार्क "
+                f"(₹{quantize_currency(msp_rate)} - {season_name}) से प्रति क्विंटल {diff_str} कम है। "
+                "नोट: यह तुलना व्यापारी के साथ निजी लेन-देन बकाया राशि को प्रभावित नहीं करती है।"
+            )
         elif is_above:
             explanation_te = (
                 f"ఒప్పుకున్న ధర (₹{quantize_currency(req.agreed_rate_per_quintal)}) అధికారిక MSP బెంచ్‌మార్క్ "
@@ -264,12 +274,19 @@ class MSPService:
                 f"Agreed rate (₹{quantize_currency(req.agreed_rate_per_quintal)}) is {diff_str}/quintal above the "
                 f"Official MSP benchmark (₹{quantize_currency(msp_rate)} for {season_name})."
             )
+            explanation_hi = (
+                f"तय दर (₹{quantize_currency(req.agreed_rate_per_quintal)}) आधिकारिक MSP बेंचमार्क "
+                f"(₹{quantize_currency(msp_rate)} - {season_name}) से प्रति क्विंटल {diff_str} अधिक है।"
+            )
         else:
             explanation_te = (
                 f"ఒప్పుకున్న ధర సరిగ్గా అధికారిక MSP బెంచ్‌మార్క్ (₹{quantize_currency(msp_rate)} - {season_name}) కు సమానంగా ఉంది."
             )
             explanation_en = (
                 f"Agreed rate exactly matches the Official MSP benchmark (₹{quantize_currency(msp_rate)} for {season_name})."
+            )
+            explanation_hi = (
+                f"तय दर आधिकारिक MSP बेंचमार्क (₹{quantize_currency(msp_rate)} - {season_name}) के बिल्कुल बराबर है।"
             )
 
         return MSPComparisonResponse(
@@ -291,6 +308,7 @@ class MSPService:
             value_difference_inr=quantize_currency(val_diff),
             explanation_telugu=explanation_te,
             explanation_english=explanation_en,
+            explanation_hindi=explanation_hi,
             source_url=pib_url,
             pib_release_id=pib_id,
             publication_date=pib_pub_date,

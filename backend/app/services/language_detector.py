@@ -27,10 +27,10 @@ SCRIPT_PATTERNS = [
     ("ur", re.compile(r"[\u0600-\u06FF]")),  # Perso-Arabic (Urdu)
 ]
 
-# Characteristic Marathi lexical patterns within Devanagari
+# Characteristic Marathi lexical patterns within Devanagari (strictly Marathi-exclusive markers)
 MARATHI_WORDS = {
-    "आहे", "नाहीत", "नाही", "माझे", "मिळेल", "क्विंटल", "शेतकरी", 
-    "हमाली", "कापसाचे", "पैसे", "किती", "झाले", "करा", "येणे", "बाकी"
+    "आहे", "नाहीत", "नाही", "माझे", "मिळेल", "शेतकरी",
+    "कापसाचे", "झाले", "येणे", "करावे", "करायचे", "पाहिजे"
 }
 
 # Transliteration / Romanized Keyword Dictionaries
@@ -112,9 +112,15 @@ def detect_question_language(
         
         # Differentiate Marathi vs Hindi in Devanagari
         if top_script_code == "hi":
-            tokens = set(cleaned.split())
-            if any(w in MARATHI_WORDS for w in tokens):
+            # If UI language is Hindi, Devanagari queries remain Hindi
+            if ui_language == "hi":
+                top_script_code = "hi"
+            elif ui_language == "mr":
                 top_script_code = "mr"
+            else:
+                tokens = set(cleaned.split())
+                if any(w in MARATHI_WORDS for w in tokens):
+                    top_script_code = "mr"
 
         spec = LANGUAGE_REGISTRY[top_script_code]
         return DetectedLanguageResult(

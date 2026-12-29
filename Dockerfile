@@ -27,9 +27,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install security updates and curl for container health check
+# Install security updates, curl for container health check, and ffmpeg for audio decoding
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
+    ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 # Create dedicated non-root user and group

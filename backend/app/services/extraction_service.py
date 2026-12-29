@@ -84,6 +84,8 @@ CRITICAL RULES:
    Identify crops in Telugu or English: Paddy (వరి), Cotton (పత్తి), Red Chilli (మిర్చి), Maize (మొక్కజొన్న), Red Gram (కందులు), Bengal Gram (శనగలు), Groundnut (వేరుశనగ), Soybean (సోయాబీన్).
 6. POLITE EXPLANATIONS:
    Provide clear, respectful notes in Telugu and English summarizing what was recognized and what missing fields require farmer confirmation.
+7. RATE UNITS:
+   Preserve explicitly stated rate units (kg, quintal, bag) regardless of price. If the rate unit is not explicitly stated or is ambiguous, mark "rate_unit" in `missing_fields` or `uncertain_fields` so the farmer can confirm it. Never guess or override explicitly stated units based on price.
 """
 
 AUDIO_EXTRACTION_SYSTEM_INSTRUCTION = f"""You are PantaSaakshi (పంటసాక్షి), an expert agricultural voice witness for Indian farmers.
@@ -107,6 +109,8 @@ CRITICAL RULES:
    Accept bags with kg per bag, or quintals with kg deduction without false uncertainty.
 5. VERBATIM TRANSCRIPT:
    Record the exact speech in `raw_ocr_or_transcript`.
+6. RATE UNITS:
+   Preserve explicitly stated rate units (kg, quintal, bag) regardless of price. If the rate unit is not spoken or is ambiguous, add "rate_unit" to `missing_fields` or `uncertain_fields`. Never override explicitly spoken units.
 """
 
 
@@ -162,6 +166,17 @@ def generate_clarification_questions(
             )
         )
 
+    if "rate_unit" in needed_fields:
+        questions.append(
+            ClarificationQuestion(
+                field="rate_unit",
+                question_telugu="ధర ఏ యూనిట్‌కు మాట్లాడుకున్నారు? (క్వింటాల్, కిలో, లేదా బస్తా)",
+                question_english="What is the unit for the agreed rate? (quintal, kg, or bag)",
+                options=["quintal", "kg", "bag"],
+                default_suggestion=None,
+            )
+        )
+
     if "weight_deduction" in needed_fields or fields.weight_deduction is None:
         questions.append(
             ClarificationQuestion(
@@ -178,9 +193,33 @@ def generate_clarification_questions(
                 field="additional_charges",
                 question_telugu="హమాలీ, తూకం లేదా కమీషన్ ఖర్చులు ఎంత కట్ చేశారు? (ఏమీ లేకపోతే 0 నమోదు చేయండి)",
                 question_english="What were the hamali, weighing, or other deductions? (Enter 0 if none)",
-                default_suggestion="0",
+                default_suggestion=None,
             )
         )
+
+    # Guardrail: Check if tare deduction equals or exceeds gross weight
+    if (
+        fields.gross_weight is not None
+        and fields.weight_deduction is not None
+        and fields.gross_weight > Decimal("0")
+    ):
+        try:
+            from .calculator import normalize_to_kg_and_quintals_raw
+            g_kg, _ = normalize_to_kg_and_quintals_raw(fields.gross_weight, fields.gross_weight_unit, fields.kg_per_bag)
+            d_kg, _ = normalize_to_kg_and_quintals_raw(fields.weight_deduction, fields.weight_deduction_unit)
+            if d_kg >= g_kg:
+                # Add or replace clarification question for weight_deduction
+                if not any(q.field == "weight_deduction" for q in questions):
+                    questions.append(
+                        ClarificationQuestion(
+                            field="weight_deduction",
+                            question_telugu="తూకం కోత మొత్తం బరువుకు సమానంగా లేదా ఎక్కువగా ఉండకూడదు. దయచేసి సరైన తరుగు విలువను నమోదు చేయండి.",
+                            question_english="Weight deduction cannot equal or exceed gross weight. Please enter the correct deduction amount.",
+                            default_suggestion=None,
+                        )
+                    )
+        except Exception:
+            pass
 
     if "received_payment" in needed_fields or fields.received_payment is None:
         questions.append(
@@ -277,7 +316,15 @@ def parse_gemini_response(
 
     gross_unit = unit_map.get(str(raw.gross_weight_unit).lower(), WeightUnit.QUINTAL)
     deduction_unit = unit_map.get(str(raw.weight_deduction_unit).lower(), WeightUnit.KG)
-    rate_unit = unit_map.get(str(raw.rate_unit).lower(), WeightUnit.QUINTAL)
+    rate_unit_raw = str(raw.rate_unit).lower() if raw.rate_unit else ""
+    rate_unit = unit_map.get(rate_unit_raw)
+
+    # Determine missing fields
+    missing = list(raw.missing_fields)
+    if rate_unit is None:
+        rate_unit = WeightUnit.QUINTAL
+        if "rate_unit" not in missing:
+            missing.append("rate_unit")
 
     fields = ExtractedTransactionFields(
         crop_name=raw.crop_name,
@@ -293,8 +340,6 @@ def parse_gemini_response(
         transaction_date=raw.transaction_date,
     )
 
-    # Determine missing fields
-    missing = list(raw.missing_fields)
     if not fields.crop_name and "crop_name" not in missing:
         missing.append("crop_name")
     if fields.gross_weight is None and "gross_weight" not in missing:
@@ -318,7 +363,7 @@ def parse_gemini_response(
 
     # Field confidences map
     confidences: Dict[str, FieldConfidenceDetail] = {}
-    for f_name in ["crop_name", "gross_weight", "agreed_rate", "weight_deduction", "additional_charges", "received_payment"]:
+    for f_name in ["crop_name", "gross_weight", "agreed_rate", "rate_unit", "weight_deduction", "additional_charges", "received_payment"]:
         val = getattr(fields, f_name, None)
         if f_name in missing or val is None:
             confidences[f_name] = FieldConfidenceDetail(
@@ -350,13 +395,15 @@ def parse_gemini_response(
     # Clarification questions
     clarifications = generate_clarification_questions(fields, missing, uncertain)
 
-    # Readiness check: critical fields must be present
+    # Readiness check: critical fields must be present and rate unit must be resolved
     has_critical_fields = bool(
         fields.crop_name
         and fields.gross_weight is not None
         and fields.gross_weight > Decimal("0")
         and fields.agreed_rate is not None
         and fields.agreed_rate > Decimal("0")
+        and "rate_unit" not in missing
+        and "rate_unit" not in uncertain
         and (fields.gross_weight_unit != WeightUnit.BAG or (fields.kg_per_bag is not None and fields.kg_per_bag > Decimal("0")))
     )
 

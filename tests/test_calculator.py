@@ -253,3 +253,43 @@ def test_decimal_rounding_precision():
     assert res.gross_weight_quintals == Decimal("0.30")
     assert res.net_weight_quintals == Decimal("0.30")
     assert res.expected_payment_inr == Decimal("4500.00")
+
+
+def test_tare_deduction_equal_or_exceeding_gross_weight():
+    """Verify that weight_deduction >= gross_weight is strictly rejected in validation and calculation."""
+    from backend.app.schemas.financial import TransactionValidationRequest
+    from backend.app.services.calculator import validate_transaction_payload
+
+    # 1. Equal deduction (10 quintals gross, 10 quintals deduction = 0 net)
+    val_req = TransactionValidationRequest(
+        crop_name="వరి (Paddy)",
+        gross_weight=Decimal("10.00"),
+        gross_weight_unit=WeightUnit.QUINTAL,
+        weight_deduction=Decimal("10.00"),
+        weight_deduction_unit=WeightUnit.QUINTAL,
+        agreed_rate=Decimal("2400.00"),
+        additional_charges=Decimal("0.00"),
+        received_payment=Decimal("0.00"),
+        confirmed_by_farmer=True,
+    )
+    val_res = validate_transaction_payload(val_req)
+    assert not val_res.is_valid_for_calculation
+    assert any("Weight deduction cannot equal or exceed gross weight" in err for err in val_res.validation_errors)
+
+    calc_req = CalculationRequest(
+        crop_name="వరి (Paddy)",
+        gross_weight=Decimal("10.00"),
+        gross_weight_unit=WeightUnit.QUINTAL,
+        weight_deduction=Decimal("10.00"),
+        weight_deduction_unit=WeightUnit.QUINTAL,
+        agreed_rate=Decimal("2400.00"),
+        additional_charges=Decimal("0.00"),
+        confirmed_by_farmer=True,
+    )
+    with pytest.raises(ValueError, match="Weight deduction cannot equal or exceed gross weight"):
+        calculate_payment(calc_req)
+
+    # 2. Exceeding deduction (10 quintals gross, 12 quintals deduction)
+    calc_req.weight_deduction = Decimal("12.00")
+    with pytest.raises(ValueError, match="Weight deduction cannot equal or exceed gross weight"):
+        calculate_payment(calc_req)

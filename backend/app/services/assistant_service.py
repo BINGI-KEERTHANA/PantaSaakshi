@@ -390,6 +390,18 @@ class AssistantService:
         lang_code = det.detected_code
         lang_name = det.english_name
 
+        # Ensure selected UI language is strictly honored for Telugu, Hindi, and English
+        if request.ui_language in ("hi", "te", "en"):
+            if request.ui_language == "hi" and lang_code in ("mr", "fallback"):
+                lang_code = "hi"
+                lang_name = "Hindi"
+            elif request.ui_language == "te" and lang_code == "fallback":
+                lang_code = "te"
+                lang_name = "Telugu"
+            elif request.ui_language == "en" and lang_code == "fallback":
+                lang_code = "en"
+                lang_name = "English"
+
         # 2. Session Continuity
         session_id = session_store.get_or_create_session(request.session_id)
         history = session_store.get_history(session_id)
@@ -592,6 +604,16 @@ class AssistantService:
         Executes live conversational query using gemini-4-hydrogen.
         """
         if not GENAI_AVAILABLE or not settings.is_gemini_configured:
+            if lang_code == "hi":
+                return (
+                    f"नमस्ते। मैं पंटासाक्षी सहायक हूँ। आपका प्रश्न '{question}' प्राप्त हुआ। "
+                    f"कृपया व्यापारी के साथ अपने लेन-देन की पुष्टि करें।"
+                )
+            elif lang_code == "en":
+                return (
+                    f"Hello. I am PantaSaakshi Assistant. Received your query '{question}'. "
+                    f"Please verify your calculation with the trader."
+                )
             return (
                 f"నమస్కారం. పంటసాక్షి సహాయకుడిని. మీ ప్రశ్న '{question}' అందింది. "
                 f"దయచేసి వ్యాపారితో లెక్కలు సరిచూసుకోండి."
