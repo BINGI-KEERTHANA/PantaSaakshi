@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import logging
 import re
@@ -651,11 +652,22 @@ class AssistantService:
             temperature=0.2,
         )
 
-        response = await client.aio.models.generate_content(
-            model=settings.GEMINI_MODEL_HYDROGEN,
-            contents=contents,
-            config=config,
-        )
+        try:
+            response = await asyncio.wait_for(
+                client.aio.models.generate_content(
+                    model=settings.GEMINI_MODEL_HYDROGEN,
+                    contents=contents,
+                    config=config,
+                ),
+                timeout=30.0,
+            )
+        except asyncio.TimeoutError:
+            logger.warning("Gemini assistant call timed out after 30s")
+            if lang_code == "hi":
+                return "क्षमा करें, उत्तर जनरेट करने में समय समाप्त हुआ. कृपया फिर से प्रयास करें."
+            elif lang_code == "en":
+                return "Sorry, the assistant took too long to respond. Please try again."
+            return "క్షమించండి, సహాయకుడు సమాధానం ఇవ్వడానికి తగినంత సమయం పట్టింది. దయచేసి మళ్లీ ప్రయత్నించండి."
         self.last_usage_metadata = response.usage_metadata
 
         if response.text:
@@ -675,10 +687,17 @@ class AssistantService:
         audio_part = types.Part.from_bytes(data=audio_bytes, mime_type=mime_type)
         prompt = "Transcribe the spoken farmer audio verbatim. Return only the exact transcribed question or statement."
 
-        response = await client.aio.models.generate_content(
-            model=settings.GEMINI_MODEL_HYDROGEN,
-            contents=[prompt, audio_part],
-        )
+        try:
+            response = await asyncio.wait_for(
+                client.aio.models.generate_content(
+                    model=settings.GEMINI_MODEL_HYDROGEN,
+                    contents=[prompt, audio_part],
+                ),
+                timeout=30.0,
+            )
+        except asyncio.TimeoutError:
+            logger.warning("Gemini voice transcription timed out after 30s")
+            return ""
 
         return response.text.strip() if response.text else ""
 

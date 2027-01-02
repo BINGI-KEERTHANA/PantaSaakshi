@@ -589,11 +589,11 @@ def test_tts_model_sanitization_and_constants():
 
     # 1. Effective singleton setting must be gemini-3.8-flash-lite-tts
     assert settings.GEMINI_TTS_MODEL == "gemini-3.8-flash-lite-tts"
-    assert settings.GEMINI_MODEL == "gemini-4-hydrogen"
+    assert settings.GEMINI_MODEL == "gemini-3.5-flash-lite"
 
     # 2. Field validator protects against legacy text model in environment
     legacy_env = Settings(GEMINI_TTS_MODEL="gemini-2.5-flash-lite", GEMINI_MODEL="gemini-2.5-flash")
     assert legacy_env.GEMINI_TTS_MODEL == "gemini-3.8-flash-lite-tts"
-    assert legacy_env.GEMINI_MODEL == "gemini-4-hydrogen"
+    assert legacy_env.GEMINI_MODEL == "gemini-3.5-flash-lite"
 
 
