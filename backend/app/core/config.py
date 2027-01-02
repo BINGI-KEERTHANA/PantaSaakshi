@@ -29,14 +29,14 @@ class Settings(BaseSettings):
 
     # Gemini Multimodal API Model Candidates (Pending Exact Discovery)
     # 1. Primary candidate for multimodal extraction & structured JSON
-    GEMINI_MODEL_HYDROGEN: str = "gemini-4-hydrogen"
+    GEMINI_MODEL_HYDROGEN: str = "gemini-3.5-flash-lite"
     # 2. Lightweight high-efficiency candidate
     GEMINI_MODEL_HELIUM: str = "gemini-helium"
     # 3. High-capacity reasoning candidate for degraded receipts
     GEMINI_MODEL_NEON: str = "gemini-4-neon"
 
     # Active selected model (defaults to Hydrogen)
-    GEMINI_MODEL: str = "gemini-4-hydrogen"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
     # TTS Candidate (Kore voice)
     GEMINI_TTS_MODEL: str = "gemini-3.8-flash-lite-tts"
@@ -60,7 +60,7 @@ class Settings(BaseSettings):
     @classmethod
     def sanitize_primary_model(cls, v: str) -> str:
         if not v or "gemini-2.5" in v:
-            return "gemini-4-hydrogen"
+            return "gemini-3.5-flash-lite"
         return v
 
     # Media & Upload Validation
